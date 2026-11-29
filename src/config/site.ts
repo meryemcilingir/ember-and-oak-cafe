@@ -9,7 +9,8 @@ export const site: SiteConfig = {
   tagline: 'Slow coffee, warm bakes, good company.',
   description:
     'Ember & Oak is a neighborhood coffee house in Portland serving small-batch roasts, scratch-made breakfast and wood-fired bakes.',
-  url: 'https://emberandoak.example',
+  // The real address comes from the deployment (SITE_URL or the Vercel production URL, see astro.config.ts).
+  url: ((import.meta.env?.SITE as string | undefined) ?? 'https://emberandoak.example').replace(/\/$/, ''),
 
   logo: {
     src: '/brand/logo.svg', // put the logo in /public/brand/ — or set to null for a text logo

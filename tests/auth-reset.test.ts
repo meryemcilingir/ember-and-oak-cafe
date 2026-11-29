@@ -10,7 +10,7 @@ vi.mock('astro:env/server', async () => {
   env.dir = mkdtempSync(join(tmpdir(), 'cafe-auth-reset-test-'));
   return {
     DATABASE_URL: `file:${join(env.dir, 'test.db').replace(/\\/g, '/')}`,
-    DATABASE_AUTH_TOKEN: undefined,
+    DATABASE_AUTH_TOKEN: undefined, TURSO_DATABASE_URL: undefined, TURSO_AUTH_TOKEN: undefined,
     ADMIN_PASSWORD: 'recovery-password',
     ADMIN_PASSWORD_RESET: true,
     SESSION_SECRET: 'y'.repeat(48),

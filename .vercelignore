@@ -1,0 +1,10 @@
+# Files the Vercel CLI must not upload (it does not read .gitignore).
+.env
+.env.*
+data/
+node_modules/
+dist/
+.astro/
+models-raw/
+archive/
+tests/

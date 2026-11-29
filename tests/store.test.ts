@@ -8,7 +8,7 @@ vi.mock('astro:env/server', async () => {
   const { tmpdir: tmp } = await import('node:os');
   const { join: j } = await import('node:path');
   db.dir = mk(j(tmp(), 'cafe-store-test-'));
-  return { DATABASE_URL: `file:${j(db.dir, 'test.db').replace(/\\/g, '/')}`, DATABASE_AUTH_TOKEN: undefined, ADMIN_PASSWORD: undefined, SESSION_SECRET: undefined };
+  return { DATABASE_URL: `file:${j(db.dir, 'test.db').replace(/\\/g, '/')}`, DATABASE_AUTH_TOKEN: undefined, TURSO_DATABASE_URL: undefined, TURSO_AUTH_TOKEN: undefined, ADMIN_PASSWORD: undefined, SESSION_SECRET: undefined };
 });
 
 const { save, undo, loadAll, hydrate, historyCount, DEFAULTS } = await import('../src/lib/store');

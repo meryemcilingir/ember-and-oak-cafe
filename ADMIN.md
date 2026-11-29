@@ -12,6 +12,17 @@ npm run build
 npm start        # production server: node ./dist/server/entry.mjs (PORT / HOST env vars)
 ```
 
+## Hosting
+
+- **Vercel** (detected automatically through the `VERCEL` env var at build time): serverless functions plus Vercel's
+  image CDN. Needs a hosted database — the Turso integration from the Vercel Marketplace sets `TURSO_DATABASE_URL`
+  and `TURSO_AUTH_TOKEN`, which are picked up automatically. Image widths allowed by the CDN are listed in
+  `astro.config.ts` (`imagesConfig.sizes`) — add any new `widths` used by `<Photo>` there.
+- **Anywhere else**: `npm run build && npm start` runs a Node server; the database can be a local file on a persistent disk.
+- `SITE_URL` (optional) sets the public address for canonical links, the sitemap and share images. On Vercel it
+  defaults to the project's production URL.
+- Login lockout and save rate limits are kept in memory per server instance; on serverless they are best-effort.
+
 ## Environment variables
 
 | Variable | Required | Notes |
@@ -21,6 +32,8 @@ npm start        # production server: node ./dist/server/entry.mjs (PORT / HOST 
 | `SESSION_SECRET` | yes | 32+ random characters; signs the session cookie. Changing it signs everyone out. |
 | `DATABASE_URL` | no | Default `file:data/cafe.db`. Use a path on a **persistent disk**, or a Turso URL `libsql://…`. |
 | `DATABASE_AUTH_TOKEN` | Turso only | |
+| `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | — | Set by the Vercel Turso integration; used when `DATABASE_URL` is empty. |
+| `SITE_URL` | no | Public address, e.g. `https://emberandoak.com`. |
 
 Locally these live in `.env` (git-ignored). Never commit them.
 

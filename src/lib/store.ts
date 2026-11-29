@@ -19,7 +19,7 @@
 import { createClient, type Client } from '@libsql/client';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { DATABASE_URL, DATABASE_AUTH_TOKEN } from 'astro:env/server';
+import { DATABASE_URL, DATABASE_AUTH_TOKEN, TURSO_DATABASE_URL, TURSO_AUTH_TOKEN } from 'astro:env/server';
 import { defaultMenu, setMenu } from '../config/menu';
 import { defaultSpecials, setSpecials } from '../config/specials';
 import { defaultHours, setHours } from '../config/hours';
@@ -52,11 +52,15 @@ let ready: Promise<Client> | undefined;
 
 function connect(): Promise<Client> {
   ready ??= (async () => {
-    const url = DATABASE_URL || 'file:data/cafe.db';
+    const url = DATABASE_URL || TURSO_DATABASE_URL || 'file:data/cafe.db';
     const isFile = url.startsWith('file:');
+    if (isFile && process.env.VERCEL) {
+      // Serverless functions have no persistent disk: a file database would silently lose every save.
+      throw new Error('No database configured: set DATABASE_URL (or connect the Turso integration) in the Vercel project.');
+    }
     // A local database file: make sure its folder exists.
     if (isFile) mkdirSync(dirname(resolve(url.slice('file:'.length))), { recursive: true });
-    client = createClient({ url, authToken: DATABASE_AUTH_TOKEN || undefined });
+    client = createClient({ url, authToken: DATABASE_AUTH_TOKEN || TURSO_AUTH_TOKEN || undefined });
     if (isFile) {
       // WAL: readers never block the writer; busy_timeout: wait instead of failing when the file is locked.
       await client.execute('PRAGMA journal_mode = WAL');
