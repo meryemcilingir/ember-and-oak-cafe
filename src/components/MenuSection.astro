@@ -1,0 +1,86 @@
+---
+/**
+ * One menu section: items with a photo as big cards, the rest as a tidy text list underneath.
+ * Used on /menu (all sections, with a heading each) and on /menu/[category] (one section, heading in the hero).
+ */
+import MenuItemCard from './MenuItemCard.astro';
+import Icon from './Icon.astro';
+import { content } from '../config/content';
+import { categoryUrl } from '../lib/menu';
+import { menu } from '../config/menu';
+import { t } from '../lib/format';
+import type { MenuCategory } from '../types/config';
+
+interface Props {
+  category: MenuCategory;
+  /** Show the section heading (title, description, photo). */
+  heading?: boolean;
+  /** Eager-load the first photos (first section on the page). */
+  priority?: boolean;
+  /** Position on the page (0-based): shown as "01 / 04" and the first one loads its photos eagerly. */
+  index?: number;
+}
+const { category: c, heading = true, index, priority = index === 0 } = Astro.props;
+const num = index !== undefined ? `${String(index + 1).padStart(2, '0')} / ${String(menu.length).padStart(2, '0')}` : undefined;
+const m = content.menuPage;
+const withPhoto = c.items.filter((i) => i.image);
+const withoutPhoto = c.items.filter((i) => !i.image);
+---
+<section class="msec" id={`menu-${c.id}`} aria-labelledby={heading ? `menu-${c.id}-title` : undefined} aria-label={heading ? undefined : c.name} data-menu-group>
+  {heading && (
+    <header class="msec__head" data-reveal>
+      <div class="msec__titles">
+        <p class="eyebrow eyebrow--rule">{num ? `${num} · ${t(m.itemCount, { count: c.items.length })}` : t(m.itemCount, { count: c.items.length })}</p>
+        <h2 class="msec__title" id={`menu-${c.id}-title`}>{c.name}</h2>
+        <p class="msec__desc">{c.description}</p>
+      </div>
+      <a href={categoryUrl(c)} class="text-link msec__more">{t(m.sectionLink, { name: c.name })} <Icon name="arrow" class="btn__arrow" /></a>
+    </header>
+  )}
+  {heading && c.note && <p class="msec__note">{c.note}</p>}
+
+  {withPhoto.length > 0 && (
+    <ul class="msec__cards" role="list">
+      {withPhoto.map((item, i) => <MenuItemCard item={item} category={c.name} reveal={i} priority={priority && i < 3} />)}
+    </ul>
+  )}
+
+  {withoutPhoto.length > 0 && (
+    <div class="msec__more-list">
+      {withPhoto.length > 0 && <h3 class="msec__subtitle">{t(m.moreFrom, { name: c.name })}</h3>}
+      <ul class="msec__rows" role="list">
+        {withoutPhoto.map((item) => <MenuItemCard item={item} category={c.name} variant="row" />)}
+      </ul>
+    </div>
+  )}
+</section>
+
+<style>
+  .msec { scroll-margin-top: calc(var(--header-height) + 8rem); }
+  .msec + :global(.msec) { margin-top: clamp(3.5rem, 7vw, 6rem); }
+  .msec[hidden] { display: none; }
+  .msec__head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 1rem 2rem; margin-bottom: clamp(1.75rem, 3vw, 2.5rem); }
+  .msec__titles { display: grid; gap: 0.75rem; justify-items: start; }
+  .msec__title { font-size: clamp(2.2rem, 1.5rem + 2.4vw, 3.5rem); line-height: 1; }
+  .msec__desc { color: var(--color-muted); max-width: 56ch; }
+  .msec__more { white-space: nowrap; margin-bottom: 0.4rem; }
+  .msec__note {
+    margin: -0.5rem 0 1.75rem; padding: 0.8rem 1.1rem; border-left: 3px solid var(--color-accent);
+    background: var(--color-surface); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 0.93rem; color: var(--color-muted);
+  }
+  @media (max-width: 640px) {
+    .msec__head { grid-template-columns: 1fr; }
+    .msec__desc { font-size: 0.93rem; }
+  }
+
+  .msec__cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1rem, 2vw, 1.5rem); }
+  @media (max-width: 1000px) { .msec__cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 639px) { .msec__cards { gap: 0.75rem; } }
+
+  .msec__more-list { margin-top: clamp(2rem, 4vw, 3rem); }
+  .msec__more-list:not(:has(.dish:not([hidden]))) { display: none; }
+  .msec__cards:not(:has(.dish:not([hidden]))) { display: none; }
+  .msec__subtitle { font-family: var(--font-body); font-size: var(--eyebrow-size); font-weight: 600; letter-spacing: var(--eyebrow-tracking); text-transform: uppercase; color: var(--color-accent-text); padding-bottom: 0.75rem; border-bottom: 1px solid var(--color-border); }
+  .msec__rows { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: clamp(2rem, 5vw, 4rem); }
+  @media (max-width: 760px) { .msec__rows { grid-template-columns: 1fr; } }
+</style>

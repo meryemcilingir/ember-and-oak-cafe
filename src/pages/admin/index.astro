@@ -1,0 +1,52 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { FORMS } from '../../admin/forms';
+import { loadAll } from '../../lib/store';
+import { SECTION_KEYS } from '../../lib/content-schema';
+import { site } from '../../config/site';
+import { LIMITS } from '../../lib/limits';
+
+const { data, updated } = await loadAll();
+const fmt = new Intl.DateTimeFormat(site.locale, { dateStyle: 'medium', timeStyle: 'short' });
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const today = new Date().toISOString().slice(0, 10);
+const items = data.menu.flatMap((c) => c.items);
+const stats: Record<string, string> = {
+  menu: `${plural(data.menu.length, 'section')} · ${plural(items.length, 'dish', 'dishes')}${items.some((i) => i.hidden) ? ` · ${items.filter((i) => i.hidden).length} hidden` : ''}`,
+  specials: plural(data.specials.length, 'special'),
+  hours: plural((data.hours.exceptions ?? []).filter((e) => e.date >= today).length, 'upcoming special day'),
+  events: plural(data.events.filter((e) => e.date >= today).length, 'upcoming event'),
+  wifi: data.wifi.password || data.wifi.security === 'nopass' ? `Network: ${data.wifi.network}` : 'No password saved yet',
+};
+---
+<AdminLayout title="Overview" active="home">
+  <header class="adm-head">
+    <div>
+      <h1>Welcome back</h1>
+      <p>Pick what you'd like to update. Saved changes go live on the site right away — and if you save something by mistake, “Undo last save” in each section brings back the previous version (the last {LIMITS.historyPerSection} saves are kept).</p>
+    </div>
+  </header>
+
+  <ul class="dash" role="list">
+    {SECTION_KEYS.map((key) => (
+      <li>
+        <a href={`/admin/${key}`} class="dash__card adm-card">
+          <span class="dash__title">{FORMS[key].title}</span>
+          <span class="dash__stat">{stats[key]}</span>
+          <span class="dash__time">{updated[key] ? `Last updated ${fmt.format(new Date(updated[key]!))}` : 'Not edited yet (default content)'}</span>
+          <span class="dash__go" aria-hidden="true">→</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</AdminLayout>
+
+<style>
+  .dash { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 1rem; }
+  .dash__card { position: relative; display: grid; gap: 0.35rem; text-decoration: none; transition: transform var(--dur-fast), box-shadow var(--dur-med); }
+  .dash__card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+  .dash__title { font-family: var(--font-heading); font-size: 1.45rem; padding-right: 2rem; }
+  .dash__stat { font-weight: 600; }
+  .dash__time { font-size: 0.85rem; color: var(--color-muted); }
+  .dash__go { position: absolute; top: 1.4rem; right: 1.4rem; color: var(--color-accent); font-size: 1.2rem; }
+</style>

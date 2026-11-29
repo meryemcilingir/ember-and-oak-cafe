@@ -1,0 +1,72 @@
+---
+/** Visit page booking section: external booking link, or a simple request form (reservations.ts). */
+import SectionHeading from './SectionHeading.astro';
+import CtaButton from './CtaButton.astro';
+import { reservations } from '../config/reservations';
+import { content } from '../config/content';
+import { t } from '../lib/format';
+
+const r = content.visit.reserve;
+const f = r.fields;
+const isForm = reservations.mode === 'form';
+---
+<section class="section" id="reserve" aria-labelledby="reserve-title">
+  <div class="container reserve">
+    <SectionHeading eyebrow={r.eyebrow} title={r.title} text={r.text} id="reserve-title">
+      {!isForm && (
+        <>
+          <p class="muted">{t(r.linkText, { provider: reservations.link.provider })}</p>
+          <div><CtaButton kind="reserve" align="start" /></div>
+        </>
+      )}
+    </SectionHeading>
+
+    {isForm && (
+      <form
+        class="reserve__form card"
+        action={reservations.form.endpoint}
+        method="POST"
+        data-ajax-form
+        data-success={r.success}
+        data-error={r.error}
+        data-reveal
+      >
+        <div class="field"><label for="r-name">{f.name}</label><input id="r-name" class="input" name="name" required autocomplete="name" /></div>
+        <div class="field"><label for="r-email">{f.email}</label><input id="r-email" class="input" type="email" name="email" required autocomplete="email" /></div>
+        <div class="field"><label for="r-phone">{f.phone}</label><input id="r-phone" class="input" type="tel" name="phone" autocomplete="tel" /></div>
+        <div class="field">
+          <label for="r-party">{f.party}</label>
+          <select id="r-party" class="input" name="guests" required>
+            {Array.from({ length: reservations.form.maxPartySize }, (_, i) => <option selected={i === 1}>{i + 1}</option>)}
+          </select>
+        </div>
+        <div class="field"><label for="r-date">{f.date}</label><input id="r-date" class="input" type="date" name="date" required data-min-today /></div>
+        <div class="field"><label for="r-time">{f.time}</label><input id="r-time" class="input" type="time" name="time" required step="900" /></div>
+        <div class="field field--full"><label for="r-notes">{f.notes}</label><textarea id="r-notes" class="input" name="notes" rows="3"></textarea></div>
+        <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true" />
+        <div class="field--full reserve__submit">
+          <button type="submit" class="btn btn--primary">{r.submit}</button>
+          <p class="form-status" data-form-status role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    )}
+  </div>
+</section>
+
+<style>
+  .reserve { display: grid; gap: clamp(2rem, 4vw, 4rem); grid-template-columns: 0.9fr 1.1fr; align-items: start; }
+  .reserve:not(:has(form)) { grid-template-columns: 1fr; }
+  @media (max-width: 860px) { .reserve { grid-template-columns: 1fr; } }
+  .reserve__form { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; padding: clamp(1.25rem, 3vw, 2rem); }
+  @media (max-width: 520px) { .reserve__form { grid-template-columns: 1fr; } }
+  .field--full { grid-column: 1 / -1; }
+  .reserve__submit { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+</style>
+
+<script>
+  import { enhanceForms } from '../lib/forms';
+  import { site } from '../config/site';
+  import { nowInZone } from '../lib/hours';
+  document.querySelectorAll<HTMLInputElement>('[data-min-today]').forEach((i) => (i.min = nowInZone(site.timeZone).isoDate));
+  enhanceForms();
+</script>

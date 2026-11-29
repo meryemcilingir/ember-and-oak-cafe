@@ -1,0 +1,181 @@
+---
+/**
+ * Cinematic, scroll-driven tour of the menu sections (used on /menu).
+ * - Full 3D where possible; sections without a model (or lite-mode visitors) get their photo instead.
+ * - Without JavaScript it is a plain list of sections with photos.
+ */
+import Photo from './Photo.astro';
+import Icon from './Icon.astro';
+import { menu } from '../config/menu';
+import { models } from '../config/models';
+import { content } from '../config/content';
+import { categoryUrl, priceLines } from '../lib/menu';
+import { t } from '../lib/format';
+
+const m = content.menuPage;
+/** Background glow per section, in menu order (cycles if there are more sections). */
+const GLOWS = ['#c0772f', '#a8323e', '#c99a2e', '#9a5a2b', '#5e7a3a', '#7a4fa0'];
+
+const chapters = menu.map((c, i) => {
+  const highlights = [...c.items].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)).slice(0, 3);
+  return {
+    c,
+    num: String(i + 1).padStart(2, '0'),
+    modelFile: c.model ? models.find((x) => x.key === c.model)?.file : undefined,
+    glow: GLOWS[i % GLOWS.length],
+    highlights,
+  };
+});
+---
+<section class="showcase on-dark" aria-label={m.categoriesNav} data-showcase style={`--glow:${chapters[0]?.glow}`}>
+  <div class="showcase__stage" aria-hidden="true">
+    <div class="showcase__glow"></div>
+    {chapters.map((ch, i) => (
+      <div class="showcase__photo" data-photo={i}>
+        <Photo photo={ch.c.image} alt="" sizes="(min-width: 900px) 44vw, 80vw" widths={[480, 800, 1200]} priority={i === 0} />
+      </div>
+    ))}
+    <canvas class="showcase__canvas"></canvas>
+    <div class="showcase__ui">
+      <p class="showcase__counter"><span data-counter>01</span> / {String(chapters.length).padStart(2, '0')}</p>
+      <ol class="showcase__dots" role="list">
+        {chapters.map(() => <li class="showcase__dot"></li>)}
+      </ol>
+    </div>
+  </div>
+
+  <div class="showcase__track">
+    {chapters.map((ch) => (
+      <article class="chapter" data-chapter data-model={ch.modelFile} data-glow={ch.glow} aria-labelledby={`ch-${ch.c.id}`}>
+        <div class="container chapter__inner">
+          <div class="chapter__text">
+            <p class="chapter__num"><span>{ch.num}</span> {m.hero.eyebrow}</p>
+            <h2 class="chapter__title" id={`ch-${ch.c.id}`}>{ch.c.name}</h2>
+            <p class="chapter__desc">{ch.c.description}</p>
+            <ul class="chapter__list" role="list">
+              {ch.highlights.map((item) => (
+                <li><span>{item.name}</span><span class="chapter__price">{priceLines(item)[0].text}</span></li>
+              ))}
+            </ul>
+            <a href={categoryUrl(ch.c)} class="btn btn--primary chapter__cta">
+              {t(m.viewCategory, { name: ch.c.name })} <Icon name="arrow" />
+            </a>
+          </div>
+          <div class="chapter__nojs media">
+            <Photo photo={ch.c.image} sizes="(min-width: 900px) 44vw, 100vw" widths={[480, 800]} />
+          </div>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>
+
+<style>
+  .showcase {
+    --bg: #120c08;
+    position: relative;
+    background: var(--bg);
+    color: var(--color-on-dark);
+  }
+
+  /* ---------- Pinned stage ---------- */
+  .showcase__stage {
+    position: sticky; top: 0; height: 100svh; overflow: hidden;
+    pointer-events: none;
+  }
+  .showcase__glow {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(42% 52% at var(--gx, 70%) 46%, color-mix(in srgb, var(--glow) 42%, transparent) 0%, transparent 70%),
+      radial-gradient(80% 60% at 50% 110%, color-mix(in srgb, var(--glow) 14%, transparent), transparent 70%),
+      radial-gradient(120% 90% at 50% 50%, #1e140e 0%, var(--bg) 75%);
+    transition: background 900ms ease;
+  }
+  @media (max-width: 899px) { .showcase__glow { --gx: 50%; background-position: 0 -18svh; } }
+  .showcase__canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: auto; }
+  @media (hover: none) { .showcase__canvas { pointer-events: none; } }
+
+  .showcase__photo {
+    position: absolute; opacity: 0;
+    right: 6%; top: 50%; width: min(40vw, 560px); aspect-ratio: 4 / 5; margin-top: calc(min(40vw, 560px) * -0.625);
+    border-radius: var(--radius-media); overflow: hidden;
+    box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.7);
+    will-change: opacity, transform;
+  }
+  @media (max-width: 899px) {
+    .showcase__photo { right: auto; left: 50%; top: 8svh; width: min(72vw, 360px); margin: 0 0 0 calc(min(72vw, 360px) / -2); aspect-ratio: 1; }
+  }
+
+  .showcase__ui {
+    position: absolute; inset: auto var(--gutter) 1.5rem;
+    width: min(100% - 2 * var(--gutter), var(--container)); margin-inline: auto;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.8rem; letter-spacing: 0.14em; color: var(--color-on-dark-muted);
+  }
+  .showcase__counter span { color: var(--color-on-dark); font-weight: 650; }
+  .showcase__dots { display: flex; gap: 0.5rem; }
+  .showcase__dot { width: 6px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--color-on-dark) 30%, transparent); transition: width 400ms var(--ease-out), background-color 400ms; }
+  .showcase__dot[data-active] { width: 22px; background: var(--color-on-dark); }
+
+  /* ---------- Chapters scroll over the stage ---------- */
+  .showcase__track { position: relative; margin-top: -100svh; }
+  .chapter { min-height: 115svh; display: grid; align-items: center; }
+  .chapter__inner { display: grid; grid-template-columns: minmax(0, 30rem); }
+  .chapter__text {
+    --w: 1;
+    display: grid; gap: 1.1rem; justify-items: start;
+    opacity: calc(0.15 + var(--w) * 0.85);
+    transform: translateY(calc((1 - var(--w)) * 24px));
+  }
+  .chapter__num { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-on-dark-muted); }
+  .chapter__num span { color: color-mix(in srgb, var(--glow, var(--color-accent)) 55%, white); margin-right: 0.5rem; }
+  .chapter__title { font-size: clamp(2.6rem, 1.6rem + 4.2vw, 5.25rem); line-height: 0.98; }
+  .chapter__desc { color: var(--color-on-dark-muted); font-size: 1.1rem; max-width: 34ch; }
+  .chapter__list { width: 100%; max-width: 26rem; margin-top: 0.4rem; border-top: 1px solid rgb(255 255 255 / 0.14); }
+  .chapter__list li {
+    display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.7rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.14); font-size: 0.98rem;
+  }
+  .chapter__price { font-variant-numeric: tabular-nums; color: var(--color-on-dark-muted); }
+  .chapter__cta { margin-top: 0.75rem; }
+  .chapter__nojs { display: none; }
+
+  @media (max-width: 899px) {
+    .chapter { min-height: 125svh; align-items: end; }
+    /* Text sits under the dish, on a soft dark scrim so it stays readable while the dish passes. */
+    .chapter__inner { grid-template-columns: 1fr; padding-bottom: 6svh; }
+    .chapter__text {
+      padding: 1.5rem 1.25rem; margin-inline: -0.5rem; border-radius: var(--radius-md);
+      background: linear-gradient(180deg, rgb(18 12 8 / 0.55), rgb(18 12 8 / 0.85));
+      backdrop-filter: blur(10px);
+    }
+  }
+
+  /* ---------- No JavaScript: plain stacked sections ---------- */
+  :global(html:not(.js)) .showcase__stage { display: none; }
+  :global(html:not(.js)) .showcase__track { margin-top: 0; }
+  :global(html:not(.js)) .chapter { min-height: 0; padding-block: var(--section-space); }
+  :global(html:not(.js)) .chapter__inner { grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
+  :global(html:not(.js)) .chapter__nojs { display: block; aspect-ratio: 4 / 5; border-radius: var(--radius-media); }
+  @media (max-width: 899px) { :global(html:not(.js)) .chapter__inner { grid-template-columns: 1fr; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .showcase__glow, .showcase__dot { transition: none; }
+    .chapter__text { transform: none; }
+  }
+</style>
+
+<script>
+  type Conn = { saveData?: boolean; effectiveType?: string };
+  function canUse3D(): boolean {
+    const c = (navigator as Navigator & { connection?: Conn }).connection;
+    if (c?.saveData) return false;
+    if (c?.effectiveType && /(^|-)2g$|^3g$/.test(c.effectiveType)) return false;
+    try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-showcase]');
+  if (root) {
+    import('../lib/showcase-scene').then(({ mountShowcase }) => mountShowcase(root, { webgl: canUse3D() }));
+  }
+</script>

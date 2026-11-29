@@ -1,0 +1,78 @@
+---
+/**
+ * Big light hero (home, menu): text on the left, a photo filling the right side and fading into the page.
+ * Title supports *italic accents*. Slots:
+ *   default : under the intro text (buttons, status…)
+ *   deco    : inside the text column, for small decorations positioned by the page
+ *   aside   : inside the grid, e.g. a floating card over the photo
+ * Pair it with <IconStrip overlap /> for the card row that overlaps the bottom edge.
+ */
+import Photo from './Photo.astro';
+import { emphasis } from '../lib/format';
+
+interface Props {
+  eyebrow?: string;
+  title: string;
+  text?: string;
+  image: string;
+  /** Focal point of the photo, e.g. "55% 55%". */
+  position?: string;
+  /** 'display' (home) or 'h1' (inner pages). */
+  size?: 'display' | 'h1';
+  id?: string;
+  /** Leave room at the bottom for an overlapping <IconStrip>. */
+  overlap?: boolean;
+}
+const { eyebrow, title, text, image, position, size = 'display', id = 'hero-title', overlap = true } = Astro.props;
+---
+<section class:list={['shero', overlap && 'shero--overlap']} aria-labelledby={id}>
+  <div class="shero__media">
+    <Photo photo={image} sizes="(min-width: 900px) 60vw, 100vw" widths={[640, 960, 1280, 1600, 2000]} priority position={position} />
+  </div>
+  <div class="container shero__grid">
+    <div class="shero__content">
+      {eyebrow && <p class="eyebrow eyebrow--rule" data-intro>{eyebrow}</p>}
+      <h1 id={id} class:list={[size === 'display' ? 'display' : 'h1', 'shero__title', `shero__title--${size}`]} data-intro style="--reveal-i:1" set:html={emphasis(title)} />
+      <slot name="deco" />
+      {text && <p class="shero__text" data-intro style="--reveal-i:2">{text}</p>}
+      <slot />
+    </div>
+    <slot name="aside" />
+  </div>
+</section>
+
+<style>
+  .shero {
+    position: relative; isolation: isolate; overflow: hidden;
+    min-height: min(80svh, 760px);
+    display: grid; align-items: center;
+    padding-block: clamp(3rem, 8vh, 6rem);
+    background:
+      radial-gradient(60% 70% at 18% 30%, color-mix(in srgb, var(--color-surface) 90%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-alt) 100%);
+  }
+  .shero--overlap { min-height: min(88svh, 820px); padding-bottom: clamp(6rem, 12vh, 8rem); }
+  .shero__media {
+    position: absolute; inset: 0 0 0 auto; width: min(62vw, 1100px); z-index: -1;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%), linear-gradient(0deg, transparent 0%, #000 18%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 34%), linear-gradient(0deg, transparent 0%, #000 18%);
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+  }
+  .shero__media :global(img) { filter: saturate(0.92) contrast(1.02); }
+  .shero__grid { position: relative; }
+  .shero__content { display: grid; gap: 1.4rem; justify-items: start; max-width: 44rem; position: relative; }
+  .shero__title { line-height: 0.98; }
+  .shero__title--display { max-width: 14.5ch; }
+  .shero__title--h1 { max-width: 13ch; font-size: clamp(2.75rem, 1.6rem + 4vw, 5.25rem); }
+  .shero__text { max-width: 40ch; font-size: clamp(1.05rem, 1rem + 0.35vw, 1.22rem); color: var(--color-muted); }
+
+  @media (max-width: 899px) {
+    .shero, .shero--overlap { min-height: auto; padding-top: 0; align-items: start; }
+    .shero--overlap { padding-bottom: 5.5rem; }
+    .shero__media {
+      position: relative; inset: auto; width: 100%; height: 52vw; max-height: 380px;
+      -webkit-mask-image: linear-gradient(0deg, transparent 0%, #000 35%); mask-image: linear-gradient(0deg, transparent 0%, #000 35%);
+    }
+    .shero__grid { margin-top: -1.25rem; }
+  }
+</style>

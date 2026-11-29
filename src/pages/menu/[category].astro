@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MenuNav from '../../components/MenuNav.astro';
+import PageHero from '../../components/PageHero.astro';
+import MenuFooter from '../../components/MenuFooter.astro';
+import MenuSection from '../../components/MenuSection.astro';
+import MenuFilter from '../../components/MenuFilter.astro';
+import DishDialog from '../../components/DishDialog.astro';
+import OrderFab from '../../components/OrderFab.astro';
+import { menu } from '../../config/menu';
+import { content } from '../../config/content';
+import { menuSchema, jsonLd } from '../../lib/schema';
+import { t } from '../../lib/format';
+
+// Rendered on request: sections can be added or renamed in the admin panel.
+const c = menu.find((x) => x.id === Astro.params.category);
+if (!c) return Astro.rewrite('/404');
+const m = content.menuPage;
+const index = menu.findIndex((x) => x.id === c.id);
+---
+<BaseLayout title={`${c.name} · ${m.seo.title}`} description={c.description}>
+  <script slot="head" type="application/ld+json" set:html={jsonLd(menuSchema(c))} />
+  <MenuNav current={c.id} />
+
+  <PageHero
+    eyebrow={`${String(index + 1).padStart(2, '0')} / ${String(menu.length).padStart(2, '0')} · ${t(m.itemCount, { count: c.items.length })}`}
+    title={c.name}
+    text={c.description}
+    image={c.image}
+  >
+    {c.note && <p class="cat-note" data-intro style="--reveal-i:3">{c.note}</p>}
+  </PageHero>
+
+  <section class="section items-section" aria-label={c.name}>
+    <div class="container">
+      <div class="items-tools">
+        <MenuFilter search={c.items.length > 8} />
+      </div>
+      <MenuSection category={c} heading={false} priority />
+    </div>
+  </section>
+
+  <MenuFooter />
+  <DishDialog />
+  <OrderFab />
+</BaseLayout>
+
+<style>
+  .cat-note {
+    padding: 0.85rem 1.1rem; border-left: 3px solid var(--color-accent);
+    background: var(--color-surface); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-size: 0.95rem; color: var(--color-muted);
+  }
+  .items-section { padding-top: clamp(2rem, 4vw, 3rem); }
+  .items-tools { margin-bottom: clamp(1.5rem, 3vw, 2rem); }
+</style>

@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import Photo from '../components/Photo.astro';
+import Icon from '../components/Icon.astro';
+import { content } from '../config/content';
+
+const a = content.about;
+---
+<BaseLayout title={a.seo.title} description={a.seo.description}>
+  <PageHero eyebrow={a.hero.eyebrow} title={a.hero.title} text={a.hero.text} image={a.hero.image} />
+
+  <!-- Story -->
+  <section class="section" aria-labelledby="about-story">
+    <div class="container split">
+      <div>
+        <SectionHeading eyebrow={a.story.eyebrow} title={a.story.title} id="about-story" />
+        <div class="prose muted-prose" data-reveal style="--reveal-i:1">{a.story.text.map((p) => <p>{p}</p>)}</div>
+      </div>
+      <div class="split__media media" data-reveal style="--reveal-i:1">
+        <div class="parallax"><Photo photo={a.story.image} sizes="(min-width: 900px) 45vw, 100vw" widths={[480, 800, 1200]} /></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sourcing -->
+  <section class="sourcing-wrap" aria-labelledby="about-sourcing">
+    <div class="container"><div class="sourcing on-dark"><div class="split split--reverse">
+      <div class="split__media media" data-reveal>
+        <div class="parallax"><Photo photo={a.sourcing.image} sizes="(min-width: 900px) 45vw, 100vw" widths={[480, 800, 1200]} /></div>
+      </div>
+      <div>
+        <SectionHeading eyebrow={a.sourcing.eyebrow} title={a.sourcing.title} text={a.sourcing.text} id="about-sourcing" />
+        <ul class="facts" role="list">
+          {a.sourcing.facts.map((f, i) => (
+            <li data-reveal style={`--reveal-i:${i}`}>
+              <p class="facts__value">{f.value}</p>
+              <p class="facts__label">{f.label}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div></div></div>
+  </section>
+
+  <!-- Values -->
+  <section class="section" aria-labelledby="about-values">
+    <div class="container">
+      <SectionHeading eyebrow={a.values.eyebrow} title={a.values.title} id="about-values" />
+      <ul class="values" role="list">
+        {a.values.items.map((v, i) => (
+          <li class="card values__item" data-reveal style={`--reveal-i:${i}`}>
+            <span class="values__icon"><Icon name={v.icon} size={26} /></span>
+            <h3>{v.title}</h3>
+            <p class="muted">{v.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Team -->
+  <section class="section section--alt" aria-labelledby="about-team">
+    <div class="container">
+      <SectionHeading eyebrow={a.team.eyebrow} title={a.team.title} id="about-team" />
+      <ul class="team" role="list">
+        {a.team.members.map((m, i) => (
+          <li class="team__member card" data-reveal style={`--reveal-i:${i}`}>
+            <div class="team__photo media media--zoom">
+              <Photo photo={m.image} sizes="(min-width: 1000px) 280px, (min-width: 560px) 45vw, 90vw" widths={[320, 560]} position="50% 25%" />
+            </div>
+            <h3 class="team__name">{m.name}</h3>
+            <p class="team__role">{m.role}</p>
+            <p class="muted team__bio">{m.bio}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .split { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(2.5rem, 6vw, 6rem); align-items: center; }
+  .split--reverse { grid-template-columns: 0.95fr 1.05fr; }
+  @media (max-width: 860px) {
+    .split, .split--reverse { grid-template-columns: 1fr; }
+    .split--reverse .split__media { order: 2; }
+  }
+  .split__media { aspect-ratio: 4 / 5; border-radius: var(--radius-media); }
+  @media (max-width: 860px) { .split__media { aspect-ratio: 16 / 11; } }
+  .muted-prose { color: var(--color-muted); }
+
+  .sourcing-wrap { padding-bottom: var(--section-space); }
+  .sourcing {
+    padding: clamp(1.5rem, 5vw, 4.5rem); border-radius: var(--radius-lg);
+    background: radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, var(--color-accent) 55%, var(--color-dark)), var(--color-dark) 70%);
+    color: var(--color-on-dark);
+  }
+  .sourcing :global(.lead) { color: var(--color-on-dark-muted); }
+  .sourcing :global(.eyebrow) { color: var(--color-on-dark-muted); }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; padding-top: 2rem; border-top: 1px solid color-mix(in srgb, var(--color-on-dark) 18%, transparent); }
+  @media (max-width: 520px) { .facts { grid-template-columns: 1fr; } }
+  .facts__value { font-family: var(--font-heading); font-size: clamp(2.2rem, 1.6rem + 2vw, 3rem); line-height: 1; letter-spacing: var(--heading-tracking); }
+  .facts__label { margin-top: 0.5rem; font-size: 0.92rem; color: var(--color-on-dark-muted); }
+
+  .values { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1rem, 2vw, 1.5rem); }
+  @media (max-width: 860px) { .values { grid-template-columns: 1fr; } }
+  .values__item { padding: clamp(1.5rem, 3vw, 2.25rem); display: grid; gap: 0.75rem; align-content: start; }
+  .values__item { border-radius: var(--radius-lg); border: 0; }
+  .values__item h3 { font-size: 1.5rem; }
+  .values__icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--color-accent-soft); color: var(--color-accent); margin-bottom: 0.5rem; }
+
+  .team { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(1.25rem, 2.5vw, 2rem); }
+  @media (max-width: 1000px) { .team { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .team { grid-template-columns: 1fr; } }
+  .team__member { padding: 0.5rem 0.5rem 1.25rem; border: 0; }
+  .team__member > :not(.team__photo) { padding-inline: 0.75rem; }
+  .team__photo { aspect-ratio: 4 / 5; border-radius: calc(var(--radius-md) - 6px); margin-bottom: 1.1rem; }
+  .team__name { font-size: 1.45rem; }
+  .team__role { margin-top: 0.2rem; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-accent-text); }
+  .team__bio { margin-top: 0.5rem; font-size: 0.95rem; }
+</style>

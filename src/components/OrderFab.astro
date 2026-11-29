@@ -1,0 +1,42 @@
+---
+/**
+ * Floating "Order" button on menu pages (phones only), so ordering is one tap away while browsing.
+ * Appears after the visitor scrolls past the hero; hidden while the page footer is in view.
+ */
+import CtaButton from './CtaButton.astro';
+import { hasOrdering } from '../lib/site';
+---
+{hasOrdering && (
+  <div class="fab" data-fab>
+    <CtaButton kind="order" align="start" class="fab__btn" />
+  </div>
+)}
+
+<style>
+  .fab { display: none; }
+  @media (max-width: 760px) {
+    .fab {
+      display: block; position: fixed; z-index: 40; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom));
+      transform: translate(-50%, 140%); visibility: hidden;
+      transition: transform var(--dur-med) var(--ease-out), visibility 0s linear var(--dur-med);
+    }
+    .fab[data-show='true'] { transform: translate(-50%, 0); visibility: visible; transition-delay: 0s; }
+    .fab :global(.fab__btn) { box-shadow: 0 14px 34px -10px rgb(58 29 22 / 0.6); min-height: 54px; padding-inline: 1.75rem; }
+    .fab :global(.dropdown__panel) { top: auto; bottom: calc(100% + 0.6rem); transform-origin: bottom left; }
+  }
+  @media (prefers-reduced-motion: reduce) { .fab { transition: none; } }
+</style>
+
+<script>
+  const fab = document.querySelector<HTMLElement>('[data-fab]');
+  const footer = document.querySelector('footer');
+  if (fab) {
+    let footerVisible = false;
+    const update = () => { fab.dataset.show = String(scrollY > innerHeight * 0.6 && !footerVisible); };
+    if (footer && 'IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => { footerVisible = e.isIntersecting; update(); }).observe(footer);
+    }
+    addEventListener('scroll', update, { passive: true });
+    update();
+  }
+</script>

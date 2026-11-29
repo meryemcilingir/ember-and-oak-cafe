@@ -1,0 +1,162 @@
+---
+/**
+ * Search + dietary filters for menu items (category pages and /menu/list).
+ * Works on every [data-menu-item] on the page; [data-menu-group] sections with nothing left are hidden too.
+ * The choice is remembered while the visitor moves between menu pages (sessionStorage),
+ * and can be preset with a link, e.g. /menu/list?diet=vegan,nut-free (handy for a QR code).
+ * Without JavaScript it isn't shown — the full menu is still there.
+ */
+import Icon from './Icon.astro';
+import { content } from '../config/content';
+
+interface Props {
+  /** Show the search box (on by default). */
+  search?: boolean;
+  class?: string;
+}
+const { search = true, class: cls } = Astro.props;
+const f = content.menuPage.filter;
+const options = Object.entries(f.options) as [string, string][];
+---
+<div class:list={['mfilter', cls]} data-menu-filter data-count={f.count} role="search" aria-label={f.label}>
+  {search && (
+    <label class="mfilter__search">
+      <Icon name="search" size={18} />
+      <span class="visually-hidden">{f.search}</span>
+      <input type="search" placeholder={f.searchPlaceholder} autocomplete="off" enterkeyhint="search" data-filter-search />
+    </label>
+  )}
+  <div class="mfilter__chips" role="group" aria-label={f.label}>
+    {options.map(([key, label]) => (
+      <button type="button" class="mfilter__chip" aria-pressed="false" data-filter-diet={key}>{label}</button>
+    ))}
+  </div>
+  <div class="mfilter__status" data-filter-status hidden>
+    <p aria-live="polite" data-filter-count></p>
+    <button type="button" class="mfilter__reset" data-filter-reset>{f.reset}</button>
+  </div>
+  <p class="mfilter__empty" data-filter-empty hidden>{f.empty}</p>
+  <p class="mfilter__note" data-filter-nut-note hidden>{f.nutNote}</p>
+</div>
+
+<style>
+  .mfilter { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  :global(html:not(.js)) .mfilter { display: none; }
+  .mfilter__search {
+    display: flex; align-items: center; gap: 0.6rem; max-width: 28rem;
+    min-height: 46px; padding: 0 1rem; border: 1.5px solid var(--color-border); border-radius: var(--radius-btn);
+    background: var(--color-surface); color: var(--color-muted); cursor: text;
+    transition: border-color var(--dur-fast);
+  }
+  .mfilter__search:focus-within { border-color: var(--color-text); }
+  .mfilter__search input {
+    flex: 1; min-width: 0; border: 0; background: none; outline: none;
+    font: inherit; font-size: 1rem; color: var(--color-text); /* 16px: no zoom-on-focus on iPhone */
+  }
+  .mfilter__chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .mfilter__chip {
+    min-height: 38px; padding: 0 0.95rem; border-radius: var(--radius-btn);
+    border: 1.5px solid var(--color-border); background: transparent; color: var(--color-text);
+    font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) { .mfilter__chip:hover { border-color: color-mix(in srgb, var(--color-text) 40%, var(--color-border)); } }
+  .mfilter__chip:active { transform: scale(0.97); }
+  .mfilter__chip[aria-pressed='true'] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+  .mfilter__status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; font-size: 0.92rem; color: var(--color-muted); }
+  .mfilter__status[hidden], .mfilter__empty[hidden], .mfilter__note[hidden] { display: none; }
+  .mfilter__reset {
+    padding: 0.2rem 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-accent-text);
+    text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer;
+  }
+  .mfilter__empty { padding: 1.25rem; border-radius: var(--radius-sm); background: var(--color-bg-alt); font-weight: 500; }
+  .mfilter__note { font-size: 0.85rem; color: var(--color-muted); max-width: 60ch; }
+</style>
+
+<script>
+  const KEY = 'menu-filter';
+  type State = { diet: string[]; q: string };
+
+  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+
+  /** Vegan dishes count as vegetarian and dairy-free; "nut-free" hides anything marked with nuts. */
+  function matchesDiet(tags: Set<string>, diet: string[]) {
+    return diet.every((d) => {
+      if (d === 'nut-free') return !tags.has('contains-nuts');
+      if (d === 'vegetarian' || d === 'dairy-free') return tags.has(d) || tags.has('vegan');
+      return tags.has(d);
+    });
+  }
+
+  function read(): State {
+    const fromUrl = new URLSearchParams(location.search).get('diet');
+    if (fromUrl !== null) return { diet: fromUrl.split(',').filter(Boolean), q: '' };
+    try {
+      const s = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+      if (s && Array.isArray(s.diet)) return { diet: s.diet, q: typeof s.q === 'string' ? s.q : '' };
+    } catch { /* storage unavailable */ }
+    return { diet: [], q: '' };
+  }
+  function save(s: State) {
+    try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage unavailable */ }
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-menu-filter]')) {
+    const input = root.querySelector<HTMLInputElement>('[data-filter-search]');
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-filter-diet]')];
+    const status = root.querySelector<HTMLElement>('[data-filter-status]')!;
+    const count = root.querySelector<HTMLElement>('[data-filter-count]')!;
+    const empty = root.querySelector<HTMLElement>('[data-filter-empty]')!;
+    const nutNote = root.querySelector<HTMLElement>('[data-filter-nut-note]')!;
+    const items = [...document.querySelectorAll<HTMLElement>('[data-menu-item]:not([data-filter-ignore] *)')].map((el) => ({
+      el,
+      tags: new Set((el.dataset.tags ?? '').split(' ').filter(Boolean)),
+      text: norm(el.dataset.search ?? ''),
+    }));
+    const groups = [...document.querySelectorAll<HTMLElement>('[data-menu-group]')];
+    const state = read();
+    const known = new Set(chips.map((c) => c.dataset.filterDiet!));
+    state.diet = state.diet.filter((d) => known.has(d));
+
+    function apply() {
+      const words = norm(state.q).split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const it of items) {
+        const ok = matchesDiet(it.tags, state.diet) && words.every((w) => it.text.includes(w));
+        it.el.hidden = !ok;
+        if (ok) { shown++; it.el.classList.add('is-visible'); } // don't leave filtered-in items waiting for the scroll reveal
+      }
+      for (const g of groups) {
+        const any = g.querySelector('[data-menu-item]:not([hidden])');
+        g.hidden = !any;
+        const link = document.querySelector<HTMLElement>(`[data-group-link="${g.id}"]`);
+        if (link) link.hidden = !any;
+      }
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(state.diet.includes(c.dataset.filterDiet!))));
+      const active = state.diet.length > 0 || words.length > 0;
+      status.hidden = !active;
+      count.textContent = root.dataset.count!.replace('{count}', String(shown)).replace('{total}', String(items.length));
+      empty.hidden = !active || shown > 0;
+      nutNote.hidden = !state.diet.includes('nut-free');
+      save(state);
+    }
+
+    chips.forEach((chip) => chip.addEventListener('click', () => {
+      const d = chip.dataset.filterDiet!;
+      state.diet = state.diet.includes(d) ? state.diet.filter((x) => x !== d) : [...state.diet, d];
+      apply();
+    }));
+    if (input) {
+      input.value = state.q;
+      input.addEventListener('input', () => { state.q = input.value; apply(); });
+    }
+    root.querySelector('[data-filter-reset]')!.addEventListener('click', () => {
+      state.diet = []; state.q = '';
+      if (input) input.value = '';
+      apply();
+      (input ?? chips[0])?.focus();
+    });
+    apply();
+  }
+</script>

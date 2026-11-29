@@ -1,0 +1,96 @@
+---
+/** /events — only built when features.events is true (see astro.config.ts). */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Photo from '../components/Photo.astro';
+import Icon from '../components/Icon.astro';
+import { events } from '../config/events';
+import { site } from '../config/site';
+import { content } from '../config/content';
+import { formatDate, t } from '../lib/format';
+import { formatTime, nowInZone } from '../lib/hours';
+
+const e = content.eventsPage;
+const ui = content.ui;
+// Past events are removed at build time and again in the browser (in case the site isn't rebuilt).
+const today = nowInZone(site.timeZone).isoDate;
+const upcoming = events.filter((ev) => ev.date >= today).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+const time = (s: string) => formatTime(s, site.locale, site.timeFormat);
+---
+<BaseLayout title={e.seo.title} description={e.seo.description}>
+  <PageHero eyebrow={e.hero.eyebrow} title={e.hero.title} text={e.hero.text} image={e.hero.image} />
+
+  <section class="section events-section">
+    <div class="container">
+      <ol class="events" role="list" data-events>
+        {upcoming.map((ev, i) => (
+          <li class="event card" data-date={ev.date} data-reveal style={`--reveal-i:${i % 3}`}>
+            {ev.image && <div class="event__media media"><Photo photo={ev.image} sizes="(min-width: 900px) 380px, 100vw" widths={[400, 760]} /></div>}
+            <div class="event__body">
+              <p class="event__date">
+                <time datetime={`${ev.date}T${ev.start}`}>
+                  <span class="event__day">{formatDate(ev.date, { day: 'numeric' })}</span>
+                  <span class="event__month">{formatDate(ev.date, { month: 'short' })}</span>
+                </time>
+              </p>
+              <div class="event__text">
+                <h2 class="event__title h3">{ev.title}</h2>
+                <p class="event__meta">
+                  <span><Icon name="calendar" size={16} /> {formatDate(ev.date, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+                  <span><Icon name="clock" size={16} /> {ev.end ? t(e.time, { start: time(ev.start), end: time(ev.end) }) : time(ev.start)}</span>
+                  {ev.price && <span class="event__price">{ev.price}</span>}
+                </p>
+                <p class="muted">{ev.description}</p>
+                {ev.link && (
+                  <a href={ev.link} class="btn btn--primary btn--sm event__cta" target="_blank" rel="noopener">
+                    {ev.linkLabel ?? ui.reserveShort}<span class="visually-hidden"> – {ev.title} {ui.opensNewTab}</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p class="events__empty muted" data-events-empty hidden={upcoming.length > 0}>{e.empty}</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .events-section { padding-top: clamp(1.5rem, 3vw, 2.5rem); }
+  /* Every card is the same size (as tall as the tallest one); the photo never decides the height. */
+  .events { display: grid; grid-auto-rows: 1fr; gap: clamp(1.25rem, 2.5vw, 2rem); }
+  .event { display: grid; grid-template-columns: 400px 1fr; min-height: 300px; border-radius: var(--radius-lg); border: 0; padding: 0.5rem; gap: 0.5rem; }
+  .event__media { border-radius: calc(var(--radius-lg) - 8px); }
+  .event[hidden] { display: none; }
+  .event:not(:has(.event__media)) { grid-template-columns: 1fr; }
+  @media (max-width: 760px) { .event { grid-template-columns: 1fr; grid-template-rows: auto 1fr; min-height: 0; } }
+  .event__media { height: 100%; }
+  .event__media :global(.photo) { position: absolute; inset: 0; }
+  @media (max-width: 760px) { .event__media { aspect-ratio: 16 / 9; height: auto; } }
+  .event__body { display: grid; grid-template-columns: auto 1fr; gap: clamp(1rem, 3vw, 2rem); padding: clamp(1.25rem, 3vw, 2.25rem); }
+  .event__date time { display: grid; justify-items: center; min-width: 4.5rem; padding: 0.85rem 0.5rem; border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-on-accent); line-height: 1; }
+  .event__day { font-family: var(--font-heading); font-size: 2.1rem; }
+  .event__month { margin-top: 0.35rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+  .event__title { font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem); }
+  .event__text { display: grid; gap: 0.75rem; align-content: start; }
+  .event__meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: 0.92rem; font-weight: 500; }
+  .event__meta span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .event__meta :global(svg) { color: var(--color-accent-text); }
+  .event__price { padding: 0.1rem 0.6rem; border-radius: var(--radius-btn); background: var(--color-bg-alt); }
+  .event__cta { justify-self: start; margin-top: 0.4rem; }
+  .events__empty { font-size: 1.1rem; }
+</style>
+
+<script>
+  import { site } from '../config/site';
+  import { nowInZone } from '../lib/hours';
+  const today = nowInZone(site.timeZone).isoDate;
+  let visible = 0;
+  document.querySelectorAll<HTMLElement>('[data-events] [data-date]').forEach((el) => {
+    el.hidden = el.dataset.date! < today;
+    if (!el.hidden) visible++;
+  });
+  const empty = document.querySelector<HTMLElement>('[data-events-empty]');
+  if (empty) empty.hidden = visible > 0;
+</script>

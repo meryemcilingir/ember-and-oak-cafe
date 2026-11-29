@@ -1,0 +1,46 @@
+---
+import { content } from '../config/content';
+import { integrations } from '../config/integrations';
+const n = content.home.newsletter;
+const id = 'newsletter-email';
+---
+<section class="newsletter section--alt" aria-labelledby="newsletter-title">
+  <div class="container newsletter__inner" data-reveal>
+    <div>
+      <h2 id="newsletter-title" class="h2">{n.title}</h2>
+      <p class="muted">{n.text}</p>
+    </div>
+    <form
+      class="newsletter__form"
+      action={integrations.newsletter.endpoint}
+      method="POST"
+      data-ajax-form
+      data-success={n.success}
+      data-error={n.error}
+    >
+      <label for={id} class="visually-hidden">{n.label}</label>
+      <div class="newsletter__row">
+        <input id={id} class="input" type="email" name={integrations.newsletter.emailField} required autocomplete="email" placeholder={n.placeholder} />
+        <button type="submit" class="btn btn--primary">{n.button}</button>
+      </div>
+      <p class="newsletter__note muted">{n.privacy}</p>
+      <p class="form-status" data-form-status role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+<style>
+  .newsletter { padding-block: clamp(3.5rem, 6vw, 5.5rem); background: var(--color-bg-alt); }
+  .newsletter__inner { display: grid; gap: 2rem; grid-template-columns: 1fr 1fr; align-items: center; }
+  .newsletter__inner p { margin-top: 0.6rem; max-width: 46ch; }
+  @media (max-width: 800px) { .newsletter__inner { grid-template-columns: 1fr; } }
+  .newsletter__row { display: flex; gap: 0.6rem; }
+  .newsletter__row .input { flex: 1; min-width: 0; }
+  @media (max-width: 420px) { .newsletter__row { flex-direction: column; } }
+  .newsletter__note { font-size: 0.85rem; }
+</style>
+
+<script>
+  import { enhanceForms } from '../lib/forms';
+  enhanceForms();
+</script>

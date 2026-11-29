@@ -1,0 +1,100 @@
+---
+/** Layout for the admin panel (/admin): sidebar navigation, private (noindex). */
+import '../styles/global.css';
+import { FONTS, THEME_FONTS } from '../styles/fonts';
+import { site } from '../config/site';
+import { theme } from '../config/theme';
+import Icon from '../components/Icon.astro';
+
+interface Props { title: string; active?: string; bare?: boolean }
+const { title, active, bare = false } = Astro.props;
+const fonts = { ...THEME_FONTS[theme.name], ...theme.fonts };
+const vars = `--font-heading: '${fonts.heading}', ${FONTS[fonts.heading]?.fallback ?? 'serif'}; --font-body: '${fonts.body}', ${FONTS[fonts.body]?.fallback ?? 'sans-serif'}`;
+
+const nav = [
+  { href: '/admin', key: 'home', label: 'Overview', icon: 'menu' },
+  { href: '/admin/menu', key: 'menu', label: 'Menu & prices', icon: 'utensils' },
+  { href: '/admin/specials', key: 'specials', label: "Today's specials", icon: 'sparkle' },
+  { href: '/admin/hours', key: 'hours', label: 'Opening hours', icon: 'clock' },
+  { href: '/admin/events', key: 'events', label: 'Events', icon: 'calendar' },
+  { href: '/admin/wifi', key: 'wifi', label: 'Wi-Fi', icon: 'wifi' },
+  { href: '/admin/password', key: 'password', label: 'Password', icon: 'key' },
+];
+---
+<!doctype html>
+<html lang="en" data-theme={theme.name} style={vars} data-locale={site.locale} data-currency={site.currency}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · {site.name} Admin</title>
+    <link rel="icon" href={site.favicon} type="image/svg+xml" />
+  </head>
+  <body class="admin">
+    {bare ? <slot /> : (
+      <div class="adm">
+        <aside class="adm__side">
+          <a href="/admin" class="adm__brand">
+            <img src={site.logo.src ?? site.favicon} alt="" width="28" height="28" />
+            <span>{site.name}<small>Admin panel</small></span>
+          </a>
+          <nav aria-label="Admin">
+            <ul role="list" class="adm__nav">
+              {nav.map((n) => (
+                <li><a href={n.href} aria-current={active === n.key ? 'page' : undefined}><Icon name={n.icon} size={18} class="adm__icon" />{n.label}</a></li>
+              ))}
+            </ul>
+          </nav>
+          <div class="adm__side-foot">
+            <a href="/" target="_blank" rel="noopener" class="adm__view">View site ↗</a>
+            <form method="post" action="/admin/logout"><button type="submit" class="adm__logout">Sign out</button></form>
+          </div>
+        </aside>
+        <main class="adm__main" id="main">
+          <slot />
+        </main>
+      </div>
+    )}
+  </body>
+</html>
+
+<style is:global>
+  body.admin { background: var(--color-bg); background-image: none; font-size: 1rem; }
+  .adm { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100dvh; }
+  .adm__main, .adm__side { min-width: 0; }
+  .adm__side {
+    position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 1.5rem;
+    padding: 1.5rem 1rem; background: var(--color-dark); color: var(--color-on-dark);
+  }
+  .adm__brand { display: flex; align-items: center; gap: 0.7rem; padding: 0 0.5rem; text-decoration: none; }
+  .adm__brand img { filter: brightness(0) invert(0.93) sepia(0.25); height: 28px; width: auto; }
+  .adm__brand span { display: grid; font-family: var(--font-heading); font-size: 1.2rem; line-height: 1.1; }
+  .adm__brand small { font-family: var(--font-body); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-on-dark-muted); margin-top: 0.2rem; }
+  .adm__nav { display: grid; gap: 0.2rem; }
+  .adm__nav a {
+    display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.75rem; border-radius: 10px;
+    text-decoration: none; font-size: 0.95rem; color: var(--color-on-dark-muted);
+    transition: background-color var(--dur-fast), color var(--dur-fast);
+  }
+  .adm__nav a:hover { background: rgb(255 255 255 / 0.06); color: var(--color-on-dark); }
+  .adm__nav a[aria-current='page'] { background: var(--color-accent); color: var(--color-on-accent); }
+  .adm__icon { flex: none; opacity: 0.9; }
+  .adm__side-foot { margin-top: auto; display: grid; gap: 0.5rem; padding: 0 0.5rem; font-size: 0.9rem; }
+  .adm__view { color: var(--color-on-dark); }
+  .adm__logout { border: 0; background: none; padding: 0; color: var(--color-on-dark-muted); text-decoration: underline; text-underline-offset: 0.2em; font-size: 0.9rem; }
+  .adm__main { padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 3rem) 6rem; max-width: 1100px; width: 100%; }
+
+  @media (max-width: 860px) {
+    .adm { grid-template-columns: minmax(0, 1fr); }
+    .adm__side { position: static; height: auto; padding: 0.9rem var(--gutter); gap: 0.75rem; }
+    .adm__nav { display: flex; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+    .adm__nav a { white-space: nowrap; padding: 0.55rem 0.8rem; }
+    .adm__side-foot { display: flex; justify-content: space-between; margin-top: 0; }
+  }
+
+  /* ---------- Page heading ---------- */
+  .adm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1.75rem; }
+  .adm-head h1 { font-size: clamp(2rem, 1.6rem + 1.5vw, 2.75rem); }
+  .adm-head p { color: var(--color-muted); max-width: 62ch; margin-top: 0.5rem; }
+  .adm-card { background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-card); padding: 1.5rem; }
+</style>

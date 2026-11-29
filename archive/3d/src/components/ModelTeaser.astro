@@ -1,0 +1,157 @@
+---
+/**
+ * Home page "Menu in 3D": one viewer plus a picker for every menu section that has a model.
+ * Without JS or in lite mode it is still useful: the photo of the first section and plain links.
+ */
+import ModelViewer from './ModelViewer.astro';
+import Icon from './Icon.astro';
+import { menu } from '../config/menu';
+import { models } from '../config/models';
+import { content } from '../config/content';
+import { categoryUrl } from '../lib/menu';
+import { site } from '../config/site';
+import { t } from '../lib/format';
+
+const c = content.home.model3d;
+const dishes = menu
+  .filter((cat) => cat.model)
+  .map((cat) => {
+    const m = models.find((x) => x.key === cat.model);
+    return { cat, file: m?.file, ar: m?.ar };
+  })
+  .filter((d): d is { cat: typeof d.cat; file: string; ar: string | undefined } => !!d.file);
+const first = dishes[0];
+---
+{first && (
+  <section class="section teaser on-dark" aria-labelledby="teaser-title" data-teaser data-label={content.menuPage.modelLabel} data-link-template={c.link}>
+    <div class="container teaser__grid">
+      <div class="teaser__text">
+        <p class="eyebrow teaser__eyebrow" data-reveal>{c.eyebrow}</p>
+        <h2 id="teaser-title" data-reveal>{c.title}</h2>
+        <p class="teaser__lead" data-reveal style="--reveal-i:1">{c.text}</p>
+
+        <div class="teaser__picker" role="radiogroup" aria-label={c.choose} data-reveal style="--reveal-i:2">
+          {dishes.map((d, i) => (
+            <button
+              type="button" role="radio" class="teaser__chip"
+              aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
+              data-file={d.file} data-ar={d.ar} data-ar-title={`${d.cat.name} · ${site.name}`} data-name={d.cat.name} data-href={categoryUrl(d.cat)} data-desc={d.cat.description}
+            >{d.cat.name}</button>
+          ))}
+        </div>
+
+        <p class="teaser__desc" data-desc-out aria-live="polite">{first.cat.description}</p>
+        <a href={categoryUrl(first.cat)} class="btn btn--light" data-link>
+          <span data-link-label>{t(c.link, { name: first.cat.name })}</span> <Icon name="arrow" />
+        </a>
+      </div>
+
+      <div class="teaser__visual" data-reveal>
+        <ModelViewer model={first.cat.model} image={first.cat.image} name={first.cat.name} />
+        <span class="teaser__spinner" aria-hidden="true"></span>
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .teaser {
+    margin-inline: clamp(0px, 1.2vw, 1rem); border-radius: var(--radius-lg);
+    background: radial-gradient(70% 80% at 75% 50%, #3a2416 0%, #1a110b 60%, #120c08 100%);
+    color: var(--color-on-dark); overflow: hidden;
+  }
+  .teaser__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+  @media (max-width: 860px) { .teaser__grid { grid-template-columns: 1fr; } }
+  .teaser__text { display: grid; gap: 1.1rem; justify-items: start; }
+  .teaser__eyebrow { color: color-mix(in srgb, var(--color-accent) 55%, white); }
+  .teaser__lead { color: var(--color-on-dark-muted); font-size: 1.1rem; max-width: 42ch; }
+
+  .teaser__picker { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+  .teaser__chip {
+    min-height: 44px; padding: 0 1.1rem; border-radius: var(--radius-btn);
+    border: 1.5px solid rgb(255 255 255 / 0.22); background: transparent;
+    color: var(--color-on-dark); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer;
+    transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) { .teaser__chip:hover { border-color: rgb(255 255 255 / 0.5); } }
+  .teaser__chip:active { transform: scale(0.97); }
+  .teaser__chip[aria-checked='true'] { background: var(--color-on-dark); border-color: var(--color-on-dark); color: #1a110b; }
+
+  .teaser__desc { min-height: 3lh; color: var(--color-on-dark-muted); max-width: 46ch; }
+  .teaser__visual { position: relative; aspect-ratio: 1; width: 100%; max-height: 72vh; }
+  /* Phone: dish first, picker right under it (so the dish stays in view while switching), then the text. */
+  @media (max-width: 860px) {
+    .teaser__grid { gap: 1rem; }
+    .teaser__text { display: contents; }
+    .teaser__text > * { justify-self: start; }
+    .teaser__visual { aspect-ratio: 4 / 3; order: -2; }
+    .teaser__picker { order: -1; margin: 0 0 1.25rem; }
+  }
+
+  .teaser__spinner {
+    position: absolute; top: 1rem; right: 1rem; width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid rgb(255 255 255 / 0.25); border-top-color: var(--color-on-dark);
+    opacity: 0; transition: opacity 200ms; pointer-events: none;
+  }
+  .teaser__visual:has([data-loading]) .teaser__spinner { opacity: 1; animation: teaser-spin 800ms linear infinite; }
+  @keyframes teaser-spin { to { rotate: 360deg; } }
+
+  /* The picker only appears once the 3D viewer is running (no JS / lite mode: first dish + link). */
+  .teaser__picker { visibility: hidden; opacity: 0; transition: opacity 400ms var(--ease-out); }
+  .teaser[data-3d] .teaser__picker { visibility: visible; opacity: 1; }
+</style>
+
+<script>
+  import type { ModelController } from '../lib/model-scene';
+
+  const root = document.querySelector<HTMLElement>('[data-teaser]');
+  const viewer = root?.querySelector<HTMLElement>('[data-model-viewer]');
+  if (root && viewer) {
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('.teaser__chip')];
+    const desc = root.querySelector<HTMLElement>('[data-desc-out]')!;
+    const link = root.querySelector<HTMLAnchorElement>('[data-link]')!;
+    const label = root.querySelector<HTMLElement>('[data-link-label]')!;
+    const canvas = viewer.querySelector('canvas');
+    const fill = (tpl: string, name: string) => tpl.replace('{name}', name);
+    let ctrl: ModelController | null = null;
+    viewer.addEventListener('model:ready', (e) => {
+      ctrl = (e as CustomEvent<ModelController>).detail;
+      root.dataset['3d'] = '';
+    });
+
+    function select(chip: HTMLButtonElement, focus = false) {
+      chips.forEach((c) => {
+        const on = c === chip;
+        c.setAttribute('aria-checked', String(on));
+        c.tabIndex = on ? 0 : -1;
+      });
+      if (focus) chip.focus();
+      const name = chip.dataset.name!;
+      desc.textContent = chip.dataset.desc ?? '';
+      link.href = chip.dataset.href!;
+      label.textContent = fill(root!.dataset.linkTemplate!, name);
+      canvas?.setAttribute('aria-label', fill(root!.dataset.label!, name));
+      // The AR button reads these when tapped, so it always opens the dish on screen.
+      if (chip.dataset.ar) { viewer!.dataset.ar = chip.dataset.ar; viewer!.dataset.arTitle = chip.dataset.arTitle; }
+      viewer!.querySelector<HTMLElement>('[data-ar-button]')?.toggleAttribute('data-no-ar', !chip.dataset.ar);
+      ctrl?.show(chip.dataset.file!).catch(() => {});
+    }
+
+    // Start downloading a dish as soon as the visitor shows intent: mouse hover, keyboard focus,
+    // or the touch itself (pointerdown fires ~100 ms before click on phones).
+    const preload = (chip: HTMLButtonElement) => ctrl?.preload(chip.dataset.file!);
+
+    chips.forEach((chip, i) => {
+      chip.addEventListener('pointerenter', () => preload(chip));
+      chip.addEventListener('pointerdown', () => preload(chip));
+      chip.addEventListener('focus', () => preload(chip));
+      chip.addEventListener('click', () => select(chip));
+      chip.addEventListener('keydown', (e) => {
+        const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (!dir) return;
+        e.preventDefault();
+        select(chips[(i + dir + chips.length) % chips.length], true);
+      });
+    });
+  }
+</script>

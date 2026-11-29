@@ -1,0 +1,94 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import WhatsAppButton from '../components/WhatsAppButton.astro';
+import { FONTS, THEME_FONTS } from '../styles/fonts';
+import { site } from '../config/site';
+import { theme } from '../config/theme';
+import { content } from '../config/content';
+import { businessSchema, jsonLd } from '../lib/schema';
+
+interface Props {
+  /** Page title; the café name is appended automatically. Omit on the home page. */
+  title?: string;
+  description?: string;
+  /** Social share image (path in /public or full URL). */
+  image?: string;
+  noindex?: boolean;
+}
+const { title, description = site.description, image = site.ogImage, noindex = false } = Astro.props;
+
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name} — ${site.tagline}`;
+const canonical = new URL(Astro.url.pathname, site.url).href;
+const ogImage = new URL(image, site.url).href;
+
+// Theme: fonts + optional colour overrides from config/theme.ts become CSS variables.
+const fonts = { ...THEME_FONTS[theme.name], ...theme.fonts };
+const cssVar: Record<string, string> = {
+  bg: '--color-bg', bgAlt: '--color-bg-alt', surface: '--color-surface', text: '--color-text',
+  muted: '--color-muted', accent: '--color-accent', onAccent: '--color-on-accent',
+  accentText: '--color-accent-text', border: '--color-border', dark: '--color-dark', onDark: '--color-on-dark',
+};
+const vars = [
+  `--font-heading: '${fonts.heading}', ${FONTS[fonts.heading]?.fallback ?? 'serif'}`,
+  `--font-body: '${fonts.body}', ${FONTS[fonts.body]?.fallback ?? 'sans-serif'}`,
+  ...Object.entries(theme.colors).filter(([, v]) => v).map(([k, v]) => `${cssVar[k]}: ${v}`),
+].join('; ');
+const preload = [...new Set([fonts.heading, fonts.body])].map((f) => FONTS[f]?.file).filter(Boolean);
+---
+<!doctype html>
+<html lang={site.locale} data-theme={theme.name} style={vars}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href={site.favicon} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content={theme.colors.bg ?? (theme.name === 'rustic' ? '#f6ece2' : '#f7f6f3')} />
+    {preload.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={site.locale.replace('-', '_')} />
+    {image === site.ogImage && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /></>}
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={jsonLd(businessSchema())} />
+
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a href="#main" class="skip-link">{content.ui.skipToContent}</a>
+    <Header />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+    <WhatsAppButton />
+
+    <script>
+      // Fade sections in as they enter the viewport. Never blocks scrolling; skipped for reduced motion (CSS).
+      const els = document.querySelectorAll('[data-reveal]');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => entries.forEach((e) => {
+            if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
+          }),
+          { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+        );
+        els.forEach((el) => io.observe(el));
+      } else {
+        els.forEach((el) => el.classList.add('is-visible'));
+      }
+    </script>
+  </body>
+</html>

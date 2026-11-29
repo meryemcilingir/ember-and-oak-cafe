@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+.vercel/
+.netlify/
+.env
+.DS_Store
+# Local database (admin panel content)
+data/
+# Raw 3D source models (large; 3D is archived — optimised copies are in archive/3d)
+models-raw/

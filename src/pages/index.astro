@@ -1,0 +1,284 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Photo from '../components/Photo.astro';
+import Icon from '../components/Icon.astro';
+import OpenStatus from '../components/OpenStatus.astro';
+import CtaButton from '../components/CtaButton.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import SplitHero from '../components/SplitHero.astro';
+import IconStrip from '../components/IconStrip.astro';
+import Favorites from '../components/Favorites.astro';
+import OrderBanner from '../components/OrderBanner.astro';
+import NewsletterForm from '../components/NewsletterForm.astro';
+import { site } from '../config/site';
+import { content } from '../config/content';
+import { features } from '../config/features';
+import { events } from '../config/events';
+import { primaryCta, hasOrdering, hasReservations, orderLinks } from '../lib/site';
+import { fullAddress, directionsUrl, emphasis, formatDate } from '../lib/format';
+import { formatTime, nowInZone, groupWeek } from '../lib/hours';
+import { hours } from '../config/hours';
+
+const h = content.home;
+const ui = content.ui;
+const instagram = site.social.find((s) => s.network === 'instagram');
+
+// Hero: "View menu" solid, plus the highlighted action as an outline button.
+const heroAction = primaryCta ?? (hasReservations ? 'reserve' : hasOrdering ? 'order' : null);
+
+// Shortcut cards — "order" points straight at the store (one provider) or at the order band (several).
+const orderHref = orderLinks.length === 1 ? orderLinks[0].href : '#order';
+const quicklinks = h.quicklinks
+  .filter((q) => !('feature' in q) || features[q.feature as keyof typeof features])
+  .filter((q) => q.href !== 'order' || hasOrdering)
+  .map((q) => ({ ...q, href: q.href === 'order' ? orderHref : q.href, external: q.href === 'order' && orderLinks.length === 1 }));
+
+// Next event (past ones are dropped at build time).
+const today = nowInZone(site.timeZone).isoDate;
+const nextEvent = features.events
+  ? events.filter((ev) => ev.date >= today).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0]
+  : undefined;
+const time = (s: string) => formatTime(s, site.locale, site.timeFormat);
+
+const sp = h.spotlight;
+const week = groupWeek(hours, site.locale, site.timeFormat, ui.closed);
+const igImages = h.instagram.images.slice(0, 4);
+---
+<BaseLayout title={h.seo.title || undefined} description={h.seo.description || undefined} image={undefined}>
+  <!-- HERO -->
+  <SplitHero eyebrow={h.hero.eyebrow} title={h.hero.title || site.name} text={h.hero.text} image={h.hero.image} position="55% 55%">
+    <svg slot="deco" class="hero-swash" viewBox="0 0 160 70" aria-hidden="true" focusable="false">
+      <path d="M2 66C40 40 90 8 140 6c18-1 20 16 4 24-22 11-46 4-52-8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+    </svg>
+    <div class="hero-actions" data-intro style="--reveal-i:3">
+      <a href="/menu" class="btn btn--primary">{ui.viewMenu} <Icon name="arrow" class="btn__arrow" /></a>
+      {heroAction && <CtaButton kind={heroAction} variant="outline" align="start" />}
+    </div>
+    <OpenStatus class="hero-status" />
+    {h.hero.note.text && (
+      <p slot="aside" class="hero-note" data-intro style="--reveal-i:4">
+        <span class="hero-note__icon"><Icon name="bean" size={18} /></span>
+        <span><strong>{h.hero.note.label}</strong><br />{h.hero.note.text}</span>
+      </p>
+    )}
+  </SplitHero>
+
+  <!-- QUICK LINKS -->
+  <IconStrip items={quicklinks} label={ui.mainNav} />
+
+  <!-- FAVORITES -->
+  <Favorites />
+
+  <!-- SPOTLIGHT: season · space · next event -->
+  <section class="spot container" aria-label={sp.season.eyebrow}>
+    <article class="spot__season" data-reveal>
+      <div class="spot__season-media media"><Photo photo={sp.season.image} sizes="(min-width: 1000px) 22vw, 50vw" widths={[360, 600, 900]} /></div>
+      <div class="spot__season-text">
+        <p class="eyebrow eyebrow--rule">{sp.season.eyebrow}</p>
+        <h2 class="spot__title">{sp.season.title}</h2>
+        <p class="muted">{sp.season.text}</p>
+        <a href={sp.season.link.href} class="text-link">{sp.season.link.label} <Icon name="arrow" class="btn__arrow" /></a>
+      </div>
+    </article>
+
+    <a href={sp.space.href} class="spot__space media media--zoom on-dark" data-reveal style="--reveal-i:1">
+      <Photo photo={sp.space.image} sizes="(min-width: 1000px) 28vw, 100vw" widths={[480, 800, 1100]} />
+      <span class="spot__space-text">
+        <span class="spot__space-title">{sp.space.title}</span>
+        <span>{sp.space.text}</span>
+      </span>
+      <span class="round-btn round-btn--light spot__space-arrow" aria-hidden="true"><Icon name="arrow" /></span>
+    </a>
+
+    {nextEvent && (
+      <article class="spot__event on-dark" data-reveal style="--reveal-i:2">
+        {nextEvent.image && <div class="spot__event-media"><Photo photo={nextEvent.image} alt="" sizes="(min-width: 1000px) 16vw, 50vw" widths={[320, 560]} /></div>}
+        <div class="spot__event-text">
+          <p class="eyebrow">{sp.event.eyebrow}</p>
+          <h2 class="spot__title">{nextEvent.title}</h2>
+          <p class="spot__event-when">
+            <Icon name="calendar" size={18} />
+            <time datetime={`${nextEvent.date}T${nextEvent.start}`}>{formatDate(nextEvent.date, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
+            <span aria-hidden="true">·</span>
+            <span>{time(nextEvent.start)}</span>
+          </p>
+          <a href={nextEvent.link ?? '/events'} class="btn btn--cream btn--sm" {...(nextEvent.link ? { target: '_blank', rel: 'noopener' } : {})}>
+            {nextEvent.linkLabel ?? sp.event.button} <Icon name="arrow" class="btn__arrow" />
+            {nextEvent.link && <span class="visually-hidden">{ui.opensNewTab}</span>}
+          </a>
+        </div>
+      </article>
+    )}
+  </section>
+
+  <!-- ORDER BANNER -->
+  <OrderBanner />
+
+  <!-- SHOP + INSTAGRAM -->
+  {(features.shop || (features.instagram && instagram)) && (
+    <section class="section duo container" aria-label={h.shop.title.replace(/\*/g, '')}>
+      {features.shop && (
+        <a href={h.shop.link.href} class="duo__card duo__shop" data-reveal>
+          <span class="duo__text">
+            <span class="duo__title" set:html={emphasis(h.shop.title)} />
+            <span class="muted">{h.shop.text}</span>
+            <span class="text-link">{h.shop.link.label} <Icon name="arrow" class="btn__arrow" /></span>
+          </span>
+          <span class="duo__media media media--zoom"><Photo photo={h.shop.image} alt="" sizes="(min-width: 900px) 22vw, 45vw" widths={[320, 600]} /></span>
+        </a>
+      )}
+      {features.instagram && instagram && (
+        <div class="duo__card duo__ig" data-reveal style="--reveal-i:1">
+          <div class="duo__text">
+            <p class="duo__title"><Icon name="instagram" size={26} /> {instagram.handle}</p>
+            <p class="muted">{h.instagram.text}</p>
+            <a href={instagram.url} target="_blank" rel="noopener" class="text-link">{h.instagram.button} <Icon name="arrow" class="btn__arrow" /><span class="visually-hidden"> {ui.opensNewTab}</span></a>
+          </div>
+          <ul class="duo__grid" role="list">
+            {igImages.map((img) => (
+              <li class="media media--zoom"><Photo photo={img} sizes="120px" widths={[160, 280]} /></li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  )}
+
+  <!-- STORY + VISIT -->
+  <section class="section section--alt about-visit" aria-label={h.story.eyebrow}>
+    <div class="container about-visit__grid">
+      <div class="story">
+        <div class="story__text">
+          <SectionHeading eyebrow={h.story.eyebrow} title={h.story.title} id="story-title" />
+          <div class="prose muted" data-reveal style="--reveal-i:1">{h.story.text.map((p) => <p>{p}</p>)}</div>
+          <a href={h.story.link.href} class="text-link" data-reveal style="--reveal-i:2">{h.story.link.label} <Icon name="arrow" class="btn__arrow" /></a>
+        </div>
+        <div class="story__media media" data-reveal style="--reveal-i:1">
+          <div class="parallax"><Photo photo={h.story.images[0]} sizes="(min-width: 1000px) 30vw, 90vw" widths={[480, 800, 1100]} /></div>
+        </div>
+      </div>
+
+      <div class="visit card" data-reveal style="--reveal-i:2">
+        <div class="visit__head">
+          <span class="visit__pin"><Icon name="pin" size={26} /></span>
+          <h2 id="visit-title" set:html={emphasis(h.visit.title)} />
+        </div>
+        <p class="muted">{h.visit.text}</p>
+        <div class="visit__row"><Icon name="pin" size={18} /><span>{fullAddress(', ')}</span></div>
+        <div class="visit__row visit__row--hours"><Icon name="clock" size={18} /><div><dl class="visit__hours">{week.map((row) => <div><dt>{row.days}</dt><dd>{row.hours}</dd></div>)}</dl><OpenStatus class="visit__status" /></div></div>
+        <a href={directionsUrl()} target="_blank" rel="noopener" class="visit__map" aria-label={`${ui.getDirections} ${ui.opensNewTab}`}>
+          <svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+            <rect width="320" height="150" fill="var(--color-bg-alt)" />
+            <path d="M0 40h320M0 104h320M70 0v150M190 0v150M260 0v150" stroke="var(--color-surface)" stroke-width="9" />
+            <path d="M0 140 320 10M120 0l40 150" stroke="var(--color-surface)" stroke-width="5" />
+            <rect x="200" y="50" width="50" height="44" rx="6" fill="color-mix(in srgb, var(--color-open) 22%, var(--color-bg-alt))" />
+            <rect x="80" y="112" width="100" height="30" rx="6" fill="color-mix(in srgb, var(--color-border) 70%, transparent)" />
+            <g transform="translate(160 78)"><path d="M0 0c-9-11-14-18-14-25a14 14 0 0 1 28 0c0 7-5 14-14 25z" fill="var(--color-accent)" /><circle cy="-25" r="5" fill="var(--color-surface)" /></g>
+          </svg>
+        </a>
+        <a href={directionsUrl()} target="_blank" rel="noopener" class="btn btn--primary visit__btn">{ui.getDirections} <Icon name="arrow" class="btn__arrow" /><span class="visually-hidden"> {ui.opensNewTab}</span></a>
+      </div>
+    </div>
+  </section>
+
+  {features.newsletter && <NewsletterForm />}
+</BaseLayout>
+
+<style>
+  /* ---------- Hero extras ---------- */
+  .hero-swash { position: absolute; width: 150px; right: -2rem; top: 55%; color: var(--color-accent); opacity: 0.6; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.5rem; }
+  .hero-status { font-size: 0.88rem; color: var(--color-muted); }
+  .hero-note {
+    position: absolute; right: 2%; bottom: -1rem;
+    display: flex; align-items: center; gap: 0.85rem;
+    padding: 0.85rem 1.2rem 0.85rem 0.85rem; border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+    backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: var(--shadow-lift); font-size: 0.9rem; line-height: 1.35;
+  }
+  .hero-note strong { font-weight: 650; }
+  .hero-note__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); }
+  @media (max-width: 899px) { .hero-swash, .hero-note { display: none; } }
+
+  /* ---------- Spotlight ---------- */
+  .spot { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 1.25rem; padding-bottom: var(--section-space); }
+  .spot > * { min-height: 320px; border-radius: var(--radius-lg); }
+  .spot__title { font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem); line-height: 1.02; }
+  .spot__season { display: grid; grid-template-columns: 0.9fr 1fr; gap: 1.5rem; align-items: center; }
+  .spot__season-media { height: 100%; min-height: 280px; border-radius: var(--radius-lg); }
+  .spot__season-text { display: grid; gap: 0.9rem; justify-items: start; }
+  .spot__season-text p.muted { font-size: 0.95rem; }
+  .spot__space { position: relative; display: block; overflow: hidden; color: var(--color-on-dark); text-decoration: none; isolation: isolate; }
+  .spot__space :global(.photo) { position: absolute; inset: 0; z-index: -1; }
+  .spot__space::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 35%, rgb(30 14 10 / 0.75)); }
+  .spot__space-text { position: absolute; left: 1.6rem; bottom: 1.5rem; right: 5rem; display: grid; gap: 0.3rem; font-size: 0.92rem; }
+  .spot__space-title { font-family: var(--font-heading); font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem); line-height: 1.05; }
+  .spot__space-arrow { position: absolute; right: 1.4rem; bottom: 1.5rem; }
+  .spot__space:hover .spot__space-arrow { background: color-mix(in srgb, var(--color-on-dark) 18%, transparent); }
+  .spot__event { position: relative; overflow: hidden; display: flex; align-items: center; padding: clamp(1.5rem, 3vw, 2.25rem); background: var(--color-accent); color: var(--color-on-accent); isolation: isolate; }
+  .spot__event-media { position: absolute; inset: 0 0 0 45%; z-index: -1; -webkit-mask-image: linear-gradient(90deg, transparent, #000 60%); mask-image: linear-gradient(90deg, transparent, #000 60%); opacity: 0.85; }
+  .spot__event-text { display: grid; gap: 1rem; justify-items: start; max-width: 70%; }
+  .spot__event .eyebrow { color: color-mix(in srgb, var(--color-on-accent) 80%, transparent); }
+  .spot__event-when { display: flex; align-items: center; gap: 0.5rem; font-size: 0.92rem; }
+  @media (max-width: 1080px) {
+    .spot { grid-template-columns: 1fr 1fr; }
+    .spot__season { grid-column: 1 / -1; }
+  }
+  @media (max-width: 640px) {
+    .spot { grid-template-columns: 1fr; }
+    .spot__season { grid-template-columns: 1fr; }
+    .spot__season-media { aspect-ratio: 4 / 3; min-height: 0; }
+    .spot__event-text { max-width: 100%; }
+    .spot__event-media { opacity: 0.35; inset: 0; }
+  }
+
+  /* ---------- Shop + Instagram ---------- */
+  .duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.25rem; }
+  .duo__card {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: center;
+    padding: clamp(1.25rem, 2.5vw, 2rem); border-radius: var(--radius-lg);
+    background: var(--color-surface); box-shadow: var(--shadow-card); text-decoration: none; color: inherit;
+    transition: box-shadow var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out);
+  }
+  a.duo__card:hover { box-shadow: var(--shadow-lift); transform: translateY(-3px); }
+  .duo__text { display: grid; gap: 0.85rem; justify-items: start; }
+  .duo__text .muted { font-size: 0.95rem; }
+  .duo__title { display: flex; align-items: center; gap: 0.6rem; font-family: var(--font-heading); font-size: clamp(1.7rem, 1.3rem + 1.2vw, 2.3rem); line-height: 1.05; letter-spacing: var(--heading-tracking); }
+  .duo__title :global(svg) { color: var(--color-accent); }
+  .duo__media { aspect-ratio: 1; border-radius: var(--radius-md); }
+  .duo__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .duo__grid li { aspect-ratio: 1; border-radius: var(--radius-sm); }
+  @media (max-width: 480px) { .duo__card { grid-template-columns: 1fr; } .duo__media { aspect-ratio: 16 / 10; } }
+
+  /* ---------- Story + Visit ---------- */
+  .about-visit__grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: clamp(1.5rem, 3vw, 2.5rem); align-items: stretch; }
+  .story { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(1.5rem, 3vw, 2.5rem); align-items: center; }
+  .story__text { display: grid; gap: 1.5rem; justify-items: start; }
+  .story__text :global(.section-heading) { margin-bottom: 0; }
+  .story__text .prose { font-size: 0.98rem; }
+  .story__media { height: 100%; min-height: 380px; max-height: 560px; border-radius: var(--radius-lg); }
+  .visit { display: grid; gap: 1rem; align-content: start; padding: clamp(1.5rem, 2.5vw, 2rem); border-radius: var(--radius-lg); }
+  .visit__head { display: flex; align-items: center; gap: 0.75rem; }
+  .visit__head h2 { font-size: clamp(1.8rem, 1.4rem + 1vw, 2.4rem); }
+  .visit__pin { color: var(--color-accent); }
+  .visit > p.muted { font-size: 0.95rem; }
+  .visit__row { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; font-size: 0.93rem; }
+  .visit__row > :global(svg) { margin-top: 0.2rem; color: var(--color-muted); }
+  .visit__hours { display: grid; gap: 0.3rem; }
+  .visit__hours div { display: flex; justify-content: space-between; gap: 1rem; }
+  .visit__hours dt { color: var(--color-muted); }
+  .visit__status { margin-top: 0.5rem; font-size: 0.85rem; }
+  .visit__map { display: block; border-radius: var(--radius-md); overflow: hidden; aspect-ratio: 32 / 13; }
+  .visit__map svg { width: 100%; height: 100%; transition: transform 700ms var(--ease-out); }
+  .visit__map:hover svg { transform: scale(1.04); }
+  .visit__btn { justify-self: start; }
+  @media (max-width: 1000px) {
+    .about-visit__grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .story { grid-template-columns: 1fr; }
+    .story__media { min-height: 0; aspect-ratio: 4 / 3; }
+  }
+</style>
+

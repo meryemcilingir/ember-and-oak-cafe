@@ -1,0 +1,38 @@
+---
+/** Bottom of every menu page: the "Order with ease" band, then the dietary key and allergy note. */
+import OrderBanner from './OrderBanner.astro';
+import { content } from '../config/content';
+import type { DietTag } from '../types/config';
+
+const m = content.menuPage;
+const tags = Object.keys(content.menuLabels.tags) as DietTag[];
+---
+<OrderBanner />
+<section class="section menu-foot" aria-labelledby="menu-legend">
+  <div class="container menu-foot__inner" data-reveal>
+    <h2 class="menu-foot__title" id="menu-legend">{m.legendTitle}</h2>
+    <ul class="legend" role="list">
+      {tags.map((tag) => (
+        <li><span aria-hidden="true" class="legend__code">{content.menuLabels.tagShort[tag]}</span> {content.menuLabels.tags[tag]}</li>
+      ))}
+    </ul>
+    <p class="legend__note">{m.allergyNote}</p>
+  </div>
+</section>
+
+<style>
+  .menu-foot { padding-top: clamp(2.5rem, 5vw, 3.5rem); }
+  .menu-foot__inner {
+    display: grid; grid-template-columns: auto 1fr; gap: 0.75rem 2rem; align-items: center;
+    padding-top: 1.75rem; border-top: 1px solid var(--color-border);
+  }
+  .menu-foot__title { font-family: var(--font-body); font-size: var(--eyebrow-size); font-weight: 600; letter-spacing: var(--eyebrow-tracking); text-transform: uppercase; color: var(--color-accent-text); }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; font-size: 0.92rem; }
+  .legend__code {
+    display: inline-grid; place-items: center; min-width: 1.9rem; height: 1.6rem; padding: 0 0.45rem; margin-right: 0.2rem;
+    border: 1px solid var(--color-border); border-radius: var(--radius-btn);
+    font-size: 0.72rem; font-weight: 650; color: var(--color-muted);
+  }
+  .legend__note { grid-column: 1 / -1; font-size: 0.88rem; color: var(--color-muted); max-width: 70ch; }
+  @media (max-width: 760px) { .menu-foot__inner { grid-template-columns: 1fr; } }
+</style>

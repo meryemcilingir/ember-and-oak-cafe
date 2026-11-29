@@ -1,0 +1,80 @@
+/* ==========================================================================
+   RUSTIC THEME — warm cream & coffee, terracotta accent, serif headings,
+   paper grain, soft corners, generous spacing.
+   Every value the components use is a token; change the look here, not in components.
+   ========================================================================== */
+:root[data-theme='rustic'] {
+  /* Colour — blush cream, burgundy accent, deep roast brown */
+  --color-bg: #f6ece2;
+  --color-bg-alt: #efe0d2;
+  --color-surface: #fcf7f2;
+  --color-text: #2b1611;
+  --color-muted: #6d5045;
+  --color-accent: #6e2127;
+  --color-on-accent: #fbf1e8;
+  --color-accent-text: #6e2127;
+  --color-accent-soft: #ead6c7;
+  --color-border: #e3cdbd;
+  --color-dark: #3a1d16;
+  --color-on-dark: #f6ece2;
+  --color-on-dark-muted: #cfb3a3;
+  --color-open: #2f6b3a;
+  --color-closed: #8a2b2b;
+  --color-focus: #1e4fd8;
+
+  /* Type */
+  --font-heading: 'Fraunces Variable', Georgia, serif;
+  --font-body: 'DM Sans Variable', system-ui, sans-serif;
+  --heading-weight: 380;
+  --heading-tracking: -0.025em;
+  --heading-transform: none;
+  --heading-line: 1.02;
+  --heading-style: normal;
+  --display-size: clamp(3rem, 1.6rem + 5.6vw, 6.5rem);
+  --h1-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem);
+  --h2-size: clamp(2.1rem, 1.5rem + 2.4vw, 3.5rem);
+  --h3-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
+  --body-size: 1.0625rem;
+  --body-line: 1.65;
+  --eyebrow-font: var(--font-body);
+  --eyebrow-size: 0.72rem;
+  --eyebrow-tracking: 0.32em;
+  --eyebrow-weight: 500;
+
+  /* Shape */
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 32px;
+  --radius-media: 24px;
+  --radius-btn: 999px;
+
+  /* Depth */
+  --shadow-card: 0 1px 2px rgb(58 29 22 / 0.04), 0 18px 40px -24px rgb(58 29 22 / 0.30);
+  --shadow-lift: 0 2px 6px rgb(58 29 22 / 0.06), 0 30px 60px -28px rgb(58 29 22 / 0.42);
+  --card-bg: var(--color-surface);
+  --card-border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+
+  /* Space */
+  --container: 1240px;
+  --container-narrow: 760px;
+  --gutter: clamp(1rem, 4vw, 2rem);
+  --section-space: clamp(4.5rem, 3rem + 6vw, 8rem);
+  --stack-gap: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  --header-height: 88px;
+
+  /* Buttons */
+  --btn-height: 52px;
+  --btn-pad: 1.75rem;
+  --btn-weight: 500;
+  --btn-transform: none;
+  --btn-tracking: 0.005em;
+
+  /* Texture: subtle paper grain (set to none to remove) */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.25 0 0 0 0 0.16 0 0 0 0 0.09 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-med: 320ms;
+  --dur-slow: 700ms;
+}

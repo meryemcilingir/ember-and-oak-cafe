@@ -1,0 +1,163 @@
+---
+/**
+ * One menu item.
+ *   variant 'card' : big photo on top — the food-app look for items that have a photo
+ *   variant 'row'  : text with a square photo on the right (or no photo) — long lists, specials, items without a photo
+ * Tapping an item opens <DishDialog> with a large photo (when the page includes it).
+ * Carries data-menu-item / data-tags / data-search so <MenuFilter> can show and hide it.
+ */
+import DietTags from './DietTags.astro';
+import Photo from './Photo.astro';
+import Icon from './Icon.astro';
+import { content } from '../config/content';
+import { priceLines } from '../lib/menu';
+import { t } from '../lib/format';
+import type { MenuItem } from '../types/config';
+
+interface Props {
+  item: Pick<MenuItem, 'name' | 'description' | 'price' | 'tags' | 'image' | 'new'>;
+  variant?: 'card' | 'row';
+  /** Section name, shown above the title in the detail view. */
+  category?: string;
+  /** Heading level of the item name (default h3). */
+  as?: 'h2' | 'h3';
+  /** Index, staggers the reveal animation. Omit to skip the reveal. */
+  reveal?: number;
+  /** Load the photo eagerly (first cards on the page). */
+  priority?: boolean;
+  class?: string;
+}
+const { item, variant = 'card', category, as: Heading = 'h3', reveal, priority = false, class: cls } = Astro.props;
+const prices = priceLines(item as MenuItem);
+const tags = item.tags ?? [];
+const searchText = `${item.name} ${item.description}`;
+const m = content.menuPage;
+---
+<li
+  class:list={['dish', `dish--${variant}`, item.image && 'dish--photo', cls]}
+  data-menu-item
+  data-tags={tags.join(' ')}
+  data-search={searchText}
+  data-name={item.name}
+  data-desc={item.description}
+  data-cat={category}
+  data-new={item.new ? '' : undefined}
+  data-prices={JSON.stringify(prices)}
+  data-reveal={reveal !== undefined ? '' : undefined}
+  style={reveal !== undefined ? `--reveal-i:${reveal % 3}` : undefined}
+>
+  <div class="dish__inner">
+    {item.image && (
+      <div class="dish__media media media--zoom">
+        <Photo
+          photo={item.image}
+          sizes={variant === 'card' ? '(min-width: 1100px) 360px, (min-width: 640px) 45vw, 50vw' : '112px'}
+          widths={variant === 'card' ? [320, 480, 720, 1000] : [128, 240, 720, 1000]}
+          priority={priority}
+        />
+        {item.new && variant === 'card' && <span class="badge dish__badge">{content.menuLabels.new}</span>}
+        {variant === 'card' && <span class="dish__hint" aria-hidden="true"><Icon name="arrow" size={18} /></span>}
+      </div>
+    )}
+    <div class="dish__body">
+      <Heading class="dish__name">
+        {item.name}
+        {item.new && variant === 'row' && <span class="badge dish__badge-inline">{content.menuLabels.new}</span>}
+      </Heading>
+      <p class="dish__desc">{item.description}</p>
+      <div class="dish__foot">
+        {prices.length === 1
+          ? <span class="dish__price">{prices[0].text}</span>
+          : (
+            <ul class="dish__sizes" role="list">
+              {prices.map((p) => <li><span class="dish__size">{p.label}</span> {p.text}</li>)}
+            </ul>
+          )}
+        <DietTags tags={tags} />
+      </div>
+    </div>
+    <button type="button" class="dish__open" data-dish-open>
+      <span class="visually-hidden">{t(m.viewDish, { name: item.name })}</span>
+    </button>
+  </div>
+</li>
+
+<style>
+  .dish[hidden] { display: none; }
+  .dish__inner { position: relative; height: 100%; }
+  .dish__name { font-family: var(--font-heading); font-weight: 420; letter-spacing: -0.01em; line-height: 1.2; }
+  .dish__desc { color: var(--color-muted); }
+  .dish__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; }
+  .dish__price { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dish__sizes { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; font-weight: 650; font-variant-numeric: tabular-nums; font-size: 0.93rem; }
+  .dish__size { font-weight: 500; color: var(--color-muted); font-size: 0.82rem; }
+
+  /* The whole item is one big tap target that opens the detail view. */
+  .dish__open {
+    position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%;
+    border: 0; padding: 0; background: transparent; cursor: pointer; border-radius: inherit;
+  }
+  .dish__open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+  /* Without the dialog (no JS) the button does nothing — hide it so text stays selectable. */
+  html:not(.js) .dish__open { display: none; }
+
+  /* ---------- Card: big photo on top ---------- */
+  .dish--card .dish__inner {
+    display: flex; flex-direction: column; padding: 0.5rem;
+    background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-card);
+    transition: transform var(--dur-med) var(--ease-out), box-shadow var(--dur-med) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .dish--card .dish__inner:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+    .dish--card .dish__inner:hover .dish__media img { transform: scale(1.05); }
+    .dish--card .dish__inner:hover .dish__hint { background: var(--color-accent); color: var(--color-on-accent); transform: none; }
+  }
+  .dish--card .dish__media { aspect-ratio: 4 / 3; border-radius: calc(var(--radius-md) - 6px); }
+  .dish__badge { position: absolute; top: 0.75rem; left: 0.75rem; }
+  .dish__hint {
+    position: absolute; right: 0.75rem; bottom: 0.75rem; display: grid; place-items: center;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text);
+    box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.45); transform: rotate(-45deg);
+    transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-med) var(--ease-out);
+  }
+  .dish--card .dish__body { display: flex; flex-direction: column; gap: 0.45rem; flex: 1; padding: 0.95rem 0.65rem 0.6rem; }
+  .dish--card .dish__name { font-size: 1.3rem; }
+  .dish--card .dish__desc {
+    font-size: 0.92rem; line-height: 1.5; flex: 1;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  }
+  .dish--card .dish__foot { margin-top: 0.35rem; }
+  .dish--card .dish__price { font-size: 1.05rem; }
+
+  /* Phones: two cards per row, photo first, description in the detail view. */
+  @media (max-width: 639px) {
+    .dish--card .dish__inner { padding: 0.35rem; }
+    .dish--card .dish__media { aspect-ratio: 1; }
+    .dish--card .dish__body { padding: 0.65rem 0.4rem 0.45rem; gap: 0.3rem; }
+    .dish--card .dish__name { font-size: 1.02rem; }
+    .dish--card .dish__desc { display: none; }
+    .dish--card .dish__hint { display: none; }
+    .dish--card :global(.diet) { display: none; }
+    .dish__badge { top: 0.5rem; left: 0.5rem; }
+  }
+
+  /* ---------- Row: text left, square photo right ---------- */
+  .dish--row .dish__inner {
+    display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start;
+    padding: 1.1rem 0.25rem; border-bottom: 1px solid var(--color-border);
+    transition: background-color var(--dur-fast);
+  }
+  .dish--row.dish--photo .dish__inner { grid-template-columns: 1fr 112px; }
+  .dish--row .dish__media { order: 2; width: 112px; aspect-ratio: 1; border-radius: var(--radius-sm); }
+  @media (hover: hover) { .dish--row .dish__inner:hover { background: color-mix(in srgb, var(--color-surface) 70%, transparent); } }
+  .dish--row .dish__body { display: grid; gap: 0.3rem; }
+  .dish--row .dish__name { font-size: 1.12rem; }
+  .dish__badge-inline { margin-left: 0.45rem; vertical-align: 0.15em; }
+  .dish--row .dish__desc { font-size: 0.92rem; line-height: 1.5; }
+  .dish--row .dish__foot { margin-top: 0.3rem; justify-content: flex-start; gap: 0.5rem 1rem; }
+  @media (max-width: 480px) {
+    .dish--row.dish--photo .dish__inner { grid-template-columns: 1fr 96px; }
+    .dish--row .dish__media { width: 96px; }
+  }
+</style>

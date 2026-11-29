@@ -1,0 +1,64 @@
+---
+/** /shop — only built when features.shop is true (see astro.config.ts). */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Photo from '../components/Photo.astro';
+import Icon from '../components/Icon.astro';
+import { shop } from '../config/shop';
+import { content } from '../config/content';
+
+const s = content.shopPage;
+const ui = content.ui;
+---
+<BaseLayout title={s.seo.title} description={s.seo.description}>
+  <PageHero eyebrow={s.hero.eyebrow} title={s.hero.title} text={s.hero.text} image={s.hero.image} />
+
+  <section class="section shop-section">
+    <div class="container">
+      <ul class="shop" role="list">
+        {shop.map((item, i) => (
+          <li class="card product" data-reveal style={`--reveal-i:${i % 4}`}>
+            <a href={item.url} target="_blank" rel="noopener" class="product__link">
+              <div class="product__media media media--zoom">
+                <Photo photo={item.image} sizes="(min-width: 1100px) 280px, (min-width: 560px) 45vw, 90vw" widths={[320, 560, 800]} />
+                {item.badge && <span class="badge product__badge">{item.badge}</span>}
+              </div>
+              <div class="product__body">
+                <div class="product__head">
+                  <h2 class="product__name">{item.name}</h2>
+                  {item.price && <p class="product__price">{item.price}</p>}
+                </div>
+                <p class="muted product__desc">{item.description}</p>
+                <span class="btn btn--outline btn--sm product__btn">
+                  {s.button} <Icon name="external" size={16} />
+                </span>
+                <span class="visually-hidden">{ui.opensNewTab}</span>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {s.note && <p class="shop__note muted">{s.note}</p>}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .shop-section { padding-top: clamp(1.5rem, 3vw, 2.5rem); }
+  .shop { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(1rem, 2vw, 1.5rem); }
+  @media (max-width: 1100px) { .shop { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .shop { grid-template-columns: 1fr; } }
+  .product { padding: 0.5rem; border: 0; transition: transform var(--dur-med) var(--ease-out), box-shadow var(--dur-med) var(--ease-out); }
+  @media (hover: hover) { .product:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); } }
+  .product__link { display: flex; flex-direction: column; height: 100%; text-decoration: none; }
+  .product__media { aspect-ratio: 1; border-radius: calc(var(--radius-md) - 6px); }
+  .product__badge { position: absolute; top: 0.85rem; left: 0.85rem; }
+  .product__body { display: flex; flex-direction: column; gap: 0.6rem; flex: 1; padding: 1rem 0.7rem 0.75rem; }
+  .product__head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .product__name { font-size: 1.35rem; line-height: 1.2; }
+  .product__price { font-weight: 650; white-space: nowrap; }
+  .product__desc { font-size: 0.95rem; flex: 1; }
+  .product__btn { align-self: flex-start; margin-top: 0.5rem; }
+  .product__link:hover .product__btn { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+  .shop__note { margin-top: 2rem; text-align: center; }
+</style>

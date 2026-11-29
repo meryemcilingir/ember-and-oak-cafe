@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { content } from '../config/content';
+import { navItems } from '../lib/site';
+import { emphasis } from '../lib/format';
+const n = content.notFound;
+---
+<BaseLayout title={n.seo.title} noindex>
+  <section class="section nf">
+    <div class="container nf__inner">
+      <svg class="nf__cup" viewBox="0 0 120 120" aria-hidden="true">
+        <path d="M46 22c-4 6 4 9 0 15M60 18c-4 7 4 10 0 17M74 22c-4 6 4 9 0 15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="nf__steam" />
+        <path d="M24 50h68v18a30 30 0 0 1-30 30h-8a30 30 0 0 1-30-30z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" />
+        <path d="M92 56h6a10 10 0 0 1 0 20h-8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+        <path d="M16 106h88" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+      </svg>
+      <p class="eyebrow">{n.eyebrow}</p>
+      <h1 class="h1" set:html={emphasis(n.title)} />
+      <p class="lead">{n.text}</p>
+      <a href="/" class="btn btn--primary"><Icon name="arrow-left" /> {n.home}</a>
+      <ul class="nf__links" role="list">
+        {navItems.map((l) => <li><a class="link" href={l.href}>{l.label}</a></li>)}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf__inner { display: grid; justify-items: center; gap: 1.1rem; text-align: center; max-width: 40rem; }
+  .nf__cup { width: 120px; color: var(--color-accent-text); margin-bottom: 0.5rem; }
+  .nf__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; margin-top: 1rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    .nf__steam { animation: steam 3s ease-in-out infinite; }
+  }
+  @keyframes steam { 50% { opacity: 0.35; transform: translateY(-3px); } }
+</style>

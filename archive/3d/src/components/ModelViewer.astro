@@ -1,0 +1,150 @@
+---
+/**
+ * 3D model of a menu category, with the category photo as fallback.
+ *
+ * The photo is always rendered first (fast, works without JS). three.js and the .glb are only
+ * downloaded when the viewer scrolls into view AND the device can handle it — otherwise the
+ * photo simply stays ("lite mode"): no WebGL, Data Saver on, slow connection, or reduced motion
+ * (reduced motion still gets the model, just without auto-rotation).
+ */
+import Photo from './Photo.astro';
+import { models } from '../config/models';
+import { content } from '../config/content';
+import { site } from '../config/site';
+import { t } from '../lib/format';
+import type { ModelKey } from '../types/config';
+
+interface Props {
+  model: ModelKey | null;
+  /** Photo key — fallback and placeholder. */
+  image: string;
+  /** Name of the dish, for the accessible label. */
+  name: string;
+  priority?: boolean;
+}
+const { model, image, name, priority = false } = Astro.props;
+const entry = model ? models.find((m) => m.key === model) : undefined;
+const m = content.menuPage;
+---
+<div class="model" data-model-viewer={entry?.file} data-state="photo" data-ar={entry?.ar} data-ar-title={`${name} · ${site.name}`}>
+  <div class="model__photo">
+    <Photo photo={image} sizes="(min-width: 900px) 46vw, 100vw" widths={[480, 800, 1200]} priority={priority} />
+  </div>
+  {entry && (
+    <>
+      <canvas class="model__canvas" role="img" aria-label={t(m.modelLabel, { name })} tabindex="0"></canvas>
+      <p class="model__hint" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14.5-4.6M20 12a8 8 0 0 1-14.5 4.6"/><path d="M18.5 3v4.4H14M5.5 21v-4.4H10"/></svg>
+        {m.rotateHint}
+      </p>
+    </>
+  )}
+  {entry?.ar && (
+    <button type="button" class="model__ar" data-ar-button hidden data-preparing={m.arPreparing} data-error={m.arError}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>
+      <span data-ar-label>{m.arButton}</span>
+    </button>
+  )}
+</div>
+
+<style>
+  .model {
+    position: relative; overflow: hidden; height: 100%;
+    border-radius: var(--radius-media);
+    background:
+      radial-gradient(55% 55% at 50% 45%, rgb(192 119 47 / 0.38) 0%, transparent 70%),
+      radial-gradient(120% 90% at 50% 50%, #1e140e 0%, #120c08 75%);
+  }
+  .model:not(:has(canvas)) { background: var(--color-bg-alt); }
+  .model__photo { position: absolute; inset: 0; transition: opacity 600ms var(--ease-out); }
+  .model__canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    opacity: 0; transition: opacity 600ms var(--ease-out);
+    cursor: grab; touch-action: pan-y; /* vertical swipe still scrolls the page */
+  }
+  .model__canvas:active { cursor: grabbing; }
+  .model__canvas:focus-visible { outline-offset: -4px; }
+  .model[data-state='3d'] .model__canvas { opacity: 1; }
+  .model[data-state='3d'] .model__photo { opacity: 0; }
+  .model__hint {
+    position: absolute; left: 50%; bottom: 1rem; translate: -50% 0;
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.35rem 0.8rem; border-radius: var(--radius-btn);
+    background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+    backdrop-filter: blur(6px);
+    font-size: 0.8rem; font-weight: 600; color: var(--color-muted);
+    opacity: 0; transition: opacity 400ms var(--ease-out);
+    pointer-events: none;
+  }
+  .model[data-state='3d'] .model__hint { opacity: 1; }
+  .model[data-interacted] .model__hint { opacity: 0; }
+  .model__ar {
+    position: absolute; top: 0.85rem; right: 0.85rem; z-index: 1;
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    min-height: 44px; padding: 0 1rem; border: 0; border-radius: var(--radius-btn);
+    background: var(--color-on-dark); color: #1a110b;
+    font: inherit; font-size: 0.88rem; font-weight: 650; cursor: pointer;
+    box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.6);
+    transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast);
+  }
+  .model__ar[hidden], .model__ar[data-no-ar] { display: none; }
+  .model__ar:active { transform: scale(0.97); }
+  .model__ar[aria-busy='true'] { opacity: 0.75; cursor: progress; }
+</style>
+
+<script>
+  import { whenIdle } from '../lib/idle';
+  import { arMode, openAR } from '../lib/ar';
+  type Conn = { saveData?: boolean; effectiveType?: string };
+
+  function liteMode(): boolean {
+    const c = (navigator as Navigator & { connection?: Conn }).connection;
+    if (c?.saveData) return true;
+    if (c?.effectiveType && /(^|-)2g$|^3g$/.test(c.effectiveType)) return true;
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl');
+      if (!gl) return true;
+    } catch { return true; }
+    return false;
+  }
+
+  const viewers = [...document.querySelectorAll<HTMLElement>('[data-model-viewer]')].filter((el) => el.dataset.modelViewer);
+
+  // ---- AR: only on phones that can open it (iPhone Quick Look / Android Scene Viewer) ----
+  const mode = arMode();
+  if (mode) {
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-ar-button]')) {
+      const root = btn.closest<HTMLElement>('[data-model-viewer]')!;
+      const label = btn.querySelector<HTMLElement>('[data-ar-label]')!;
+      const idle = label.textContent!;
+      btn.hidden = false;
+      btn.addEventListener('click', async () => {
+        if (btn.getAttribute('aria-busy') === 'true') return;
+        btn.setAttribute('aria-busy', 'true');
+        label.textContent = btn.dataset.preparing!;
+        try {
+          await openAR(mode, { glb: root.dataset.ar!, title: root.dataset.arTitle! });
+          label.textContent = idle;
+        } catch {
+          label.textContent = btn.dataset.error!;
+          setTimeout(() => { label.textContent = idle; }, 3000);
+        } finally {
+          btn.removeAttribute('aria-busy');
+        }
+      });
+    }
+  }
+
+  if (viewers.length && !liteMode()) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        whenIdle().then(() => import('../lib/model-scene')).then(({ mountModel }) => mountModel(e.target as HTMLElement)).catch(() => {
+          /* keep the photo */
+        });
+      }
+    }, { rootMargin: '200px 0px' });
+    viewers.forEach((v) => io.observe(v));
+  }
+</script>

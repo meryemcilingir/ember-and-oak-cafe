@@ -1,0 +1,78 @@
+---
+/** Full weekly hours with today highlighted (in the café's time zone) + upcoming holiday hours. */
+import { hours } from '../config/hours';
+import { site } from '../config/site';
+import { content } from '../config/content';
+import { DAYS, dayName, formatRange } from '../lib/hours';
+import { formatDate } from '../lib/format';
+
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+const ui = content.ui;
+const v = content.visit;
+const fmt = (r: { open: string; close: string }[]) =>
+  r.length ? r.map((x) => formatRange(x as never, site.locale, site.timeFormat)).join(', ') : ui.closed;
+---
+<div class="hours">
+  <table class:list={['hours__table', compact && 'hours__table--compact']}>
+    <caption class="visually-hidden">{v.hoursTitle}</caption>
+    <tbody>
+      {DAYS.map((d, i) => (
+        <tr data-day={i}>
+          <th scope="row">{dayName(i, site.locale)} <span class="hours__today">{v.today}</span></th>
+          <td>{fmt(hours.week[d])}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  {hours.note && <p class="hours__note muted">{hours.note}</p>}
+  {hours.exceptions.length > 0 && (
+    <div class="hours__exceptions" data-exceptions hidden>
+      <h3 class="hours__ex-title">{v.upcomingTitle}</h3>
+      <ul role="list">
+        {hours.exceptions.map((e) => (
+          <li data-date={e.date}>
+            <span>{formatDate(e.date)}{e.label && ` · ${e.label}`}</span>
+            <span>{e.closed ? ui.closed : fmt(e.ranges ?? [])}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+</div>
+
+<style>
+  .hours__table { width: 100%; border-collapse: collapse; }
+  .hours__table th, .hours__table td { padding: 0.7rem 0; border-bottom: 1px solid var(--color-border); text-align: left; font-weight: 400; }
+  .hours__table td { text-align: right; font-variant-numeric: tabular-nums; }
+  .hours__table--compact th, .hours__table--compact td { padding: 0.45rem 0; }
+  .hours__today { display: none; margin-left: 0.4rem; }
+  tr.is-today th, tr.is-today td { font-weight: 650; color: var(--color-text); }
+  tr.is-today .hours__today { display: inline-flex; }
+  tr.is-today .hours__today { padding: 0.05rem 0.5rem; border-radius: var(--radius-btn); background: var(--color-accent); color: var(--color-on-accent); font-size: 0.72rem; font-weight: 600; vertical-align: 0.1em; }
+  .hours__note { margin-top: 1rem; font-size: 0.92rem; }
+  .hours__exceptions { margin-top: 1.5rem; padding: 1rem 1.1rem; border-radius: var(--radius-sm); background: var(--color-bg-alt); }
+  .hours__ex-title { font-family: var(--font-body); font-size: 0.95rem; font-weight: 650; letter-spacing: 0; text-transform: none; margin-bottom: 0.5rem; }
+  .hours__exceptions li { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.95rem; padding-block: 0.2rem; }
+  .hours__exceptions li span:last-child { white-space: nowrap; text-align: right; }
+  .hours__exceptions li[hidden] { display: none; }
+</style>
+
+<script>
+  import { site } from '../config/site';
+  import { nowInZone } from '../lib/hours';
+  const now = nowInZone(site.timeZone);
+  document.querySelectorAll(`.hours__table tr[data-day="${now.weekday}"]`).forEach((tr) => tr.classList.add('is-today'));
+  // Show only holiday hours in the next 60 days.
+  const limit = new Date(`${now.isoDate}T12:00:00Z`); limit.setUTCDate(limit.getUTCDate() + 60);
+  const max = limit.toISOString().slice(0, 10);
+  document.querySelectorAll<HTMLElement>('[data-exceptions]').forEach((box) => {
+    let any = false;
+    box.querySelectorAll<HTMLElement>('li[data-date]').forEach((li) => {
+      const d = li.dataset.date!;
+      li.hidden = d < now.isoDate || d > max;
+      any ||= !li.hidden;
+    });
+    box.hidden = !any;
+  });
+</script>

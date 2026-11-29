@@ -1,0 +1,61 @@
+---
+/**
+ * "Open now · Closes at 5 PM" / "Closed · Opens tomorrow at 7 AM".
+ * Calculated in the browser, in the café's time zone (site.timeZone), so it's always current
+ * even though the site is static. Hidden if JavaScript is off.
+ */
+import { hours } from '../config/hours';
+interface Props { class?: string; detail?: boolean }
+const { class: cls, detail = true } = Astro.props;
+---
+<p class:list={['status', cls]} data-open-status data-hours={JSON.stringify(hours)} data-detail={detail ? 'true' : 'false'} hidden>
+  <span class="status__dot" aria-hidden="true"></span>
+  <span class="status__label"></span>
+  {detail && <span class="status__detail"></span>}
+</p>
+
+<script>
+  import { site } from '../config/site';
+  import { content } from '../config/content';
+  import { getStatus, formatTime, dayName } from '../lib/hours';
+  import { t } from '../lib/format';
+
+  const ui = content.ui;
+
+  import type { HoursConfig } from '../types/config';
+
+  // Hours come from the page (they can be changed in the admin panel), not from the build.
+  const hours: HoursConfig | null = (() => {
+    const raw = document.querySelector<HTMLElement>('[data-open-status]')?.dataset.hours;
+    try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+  })();
+
+  function render() {
+    if (!hours) return;
+    const s = getStatus(hours, site.timeZone);
+    let label: string, detail: string;
+    if (s.open) {
+      label = ui.openNow;
+      detail = t(ui.closesAt, { time: formatTime(s.closesAt, site.locale, site.timeFormat) });
+    } else {
+      label = ui.closedNow;
+      if (!s.opensAt) detail = '';
+      else {
+        const time = formatTime(s.opensAt, site.locale, site.timeFormat);
+        detail =
+          s.daysAhead === 0 ? t(ui.opensAt, { time })
+          : t(ui.opensDayAt, { time, day: s.daysAhead === 1 ? ui.tomorrow : dayName(s.weekday, site.locale) });
+      }
+    }
+    document.querySelectorAll<HTMLElement>('[data-open-status]').forEach((el) => {
+      el.dataset.open = String(s.open);
+      el.querySelector('.status__label')!.textContent = label;
+      const d = el.querySelector('.status__detail');
+      if (d) d.textContent = detail ? `· ${detail}` : '';
+      el.hidden = false;
+    });
+  }
+  render();
+  // Keep it accurate if the page stays open (checks every minute).
+  setInterval(render, 60_000);
+</script>

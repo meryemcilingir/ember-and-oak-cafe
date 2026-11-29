@@ -1,0 +1,52 @@
+---
+/** Dark "Order with ease" band with a photo and the order button (home and menu pages). Hidden without ordering links. */
+import Photo from './Photo.astro';
+import Icon from './Icon.astro';
+import CtaButton from './CtaButton.astro';
+import { content } from '../config/content';
+import { hasOrdering } from '../lib/site';
+import { emphasis } from '../lib/format';
+
+interface Props { class?: string }
+const { class: cls } = Astro.props;
+const o = content.home.orderBanner;
+const stepIcons = ['search', 'bag', 'pin'];
+---
+{hasOrdering && (
+  <section class:list={['container', 'order-band-wrap', cls]} id="order" aria-labelledby="order-title">
+    <div class="order-band on-dark" data-reveal>
+      <div class="order-band__media"><Photo photo={o.image} alt="" sizes="(min-width: 900px) 40vw, 100vw" widths={[480, 800, 1100]} /></div>
+      <div class="order-band__text">
+        <p class="eyebrow">{o.eyebrow}</p>
+        <h2 id="order-title" set:html={emphasis(o.title)} />
+        <ol class="order-band__steps" role="list">
+          {o.steps.map((step, i) => <li><Icon name={stepIcons[i] ?? 'arrow'} size={18} />{step}</li>)}
+        </ol>
+      </div>
+      <div class="order-band__cta"><CtaButton kind="order" variant="cream" /></div>
+    </div>
+  </section>
+)}
+
+<style>
+  .order-band-wrap { padding-top: var(--section-space); }
+  .order-band {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: grid; grid-template-columns: 0.9fr 1.4fr auto; align-items: center; gap: clamp(1.5rem, 3vw, 3rem);
+    min-height: 240px; padding-right: clamp(1.5rem, 4vw, 3.5rem);
+    border-radius: var(--radius-lg);
+    background: radial-gradient(80% 140% at 85% 0%, color-mix(in srgb, var(--color-accent) 55%, var(--color-dark)), var(--color-dark) 70%);
+    color: var(--color-on-dark);
+  }
+  .order-band__media { align-self: stretch; -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent); mask-image: linear-gradient(90deg, #000 55%, transparent); }
+  .order-band__text { display: grid; gap: 1rem; padding-block: 2.25rem; }
+  .order-band__text .eyebrow { color: var(--color-on-dark-muted); }
+  .order-band h2 { font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.9rem); max-width: 18ch; }
+  .order-band__steps { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; font-size: 0.9rem; color: var(--color-on-dark-muted); }
+  .order-band__steps li { display: inline-flex; align-items: center; gap: 0.5rem; }
+  @media (max-width: 860px) {
+    .order-band { grid-template-columns: 1fr; padding: 0 1.5rem 2rem; gap: 0; }
+    .order-band__media { height: 180px; margin-inline: -1.5rem; -webkit-mask-image: linear-gradient(0deg, transparent, #000 60%); mask-image: linear-gradient(0deg, transparent, #000 60%); }
+    .order-band__text { padding-block: 0.5rem 1.5rem; }
+  }
+</style>

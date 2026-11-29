@@ -1,0 +1,73 @@
+---
+/**
+ * "Today's specials" (config/specials.ts). Every special is in the HTML; the browser shows the ones
+ * that apply today in the café's time zone, so the site never needs a rebuild for it.
+ * Hidden when nothing applies, when features.specials is off, and without JavaScript.
+ */
+import MenuItemCard from './MenuItemCard.astro';
+import Icon from './Icon.astro';
+import { specials } from '../config/specials';
+import { features } from '../config/features';
+import { content } from '../config/content';
+import { site } from '../config/site';
+import { DAYS, dayName } from '../lib/hours';
+import { formatDate, t } from '../lib/format';
+
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+const s = content.specials;
+const days = (list: string[]) =>
+  new Intl.ListFormat(site.locale, { type: 'conjunction' }).format(list.map((d) => dayName(DAYS.indexOf(d as never), site.locale)));
+const when = (sp: (typeof specials)[number]) =>
+  sp.days?.length ? t(s.weekly, { days: days(sp.days) }) : sp.until ? t(s.until, { date: formatDate(sp.until, { month: 'long', day: 'numeric' }) }) : '';
+---
+{features.specials && specials.length > 0 && (
+  <section class:list={['specials', compact && 'specials--compact']} aria-labelledby="specials-title" data-specials data-tz={site.timeZone} hidden data-filter-ignore>
+    <div class="specials__head">
+      <p class="eyebrow specials__eyebrow"><Icon name="sparkle" size={16} /> {s.eyebrow}</p>
+      <h2 class="specials__title" id="specials-title">{s.title}</h2>
+    </div>
+    <ul class="specials__list" role="list">
+      {specials.map((sp) => (
+        <li class="specials__entry" data-days={sp.days?.join(' ')} data-from={sp.from} data-until={sp.until} hidden>
+          <ul role="list"><MenuItemCard item={sp} category={s.eyebrow} variant="row" /></ul>
+          {when(sp) && <p class="specials__when">{when(sp)}</p>}
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .specials {
+    display: grid; gap: 1rem; padding: clamp(1.25rem, 3vw, 2rem);
+    border-radius: var(--radius-lg); background: var(--color-surface);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 30%, var(--color-border)); box-shadow: var(--shadow-card);
+  }
+  .specials[hidden], .specials__entry[hidden] { display: none; }
+  .specials__head { display: grid; gap: 0.35rem; }
+  .specials__title { font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem); }
+  .specials__eyebrow { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--color-accent-text); }
+  .specials__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); column-gap: clamp(1.5rem, 4vw, 3rem); }
+  .specials__entry { display: grid; align-content: start; }
+  .specials__entry :global(.dish__inner) { border-bottom: 0; padding-bottom: 0.4rem; }
+  .specials__when { padding: 0 0.25rem 1rem; font-size: 0.82rem; font-weight: 600; color: var(--color-accent-text); }
+</style>
+
+<script>
+  import { nowInZone } from '../lib/hours';
+  const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  for (const root of document.querySelectorAll<HTMLElement>('[data-specials]')) {
+    const { weekday, isoDate } = nowInZone(root.dataset.tz!);
+    let any = false;
+    for (const el of root.querySelectorAll<HTMLElement>('.specials__entry')) {
+      const days = el.dataset.days?.split(' ');
+      const ok = (!days || days.includes(DAYS[weekday]))
+        && (!el.dataset.from || isoDate >= el.dataset.from)
+        && (!el.dataset.until || isoDate <= el.dataset.until);
+      el.hidden = !ok;
+      any ||= ok;
+    }
+    root.hidden = !any;
+  }
+</script>

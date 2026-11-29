@@ -1,0 +1,59 @@
+---
+/**
+ * Privacy-friendly map: nothing is loaded from a third party until the visitor clicks.
+ * Uses OpenStreetMap (no API key). The placeholder shows a photo of the café.
+ */
+import Photo from './Photo.astro';
+import Icon from './Icon.astro';
+import { site } from '../config/site';
+import { content } from '../config/content';
+import { integrations } from '../config/integrations';
+import { directionsUrl, t } from '../lib/format';
+
+interface Props { image?: string }
+const { image = 'storefront' } = Astro.props;
+const m = content.visit.map;
+const { lat, lng } = site.geo;
+const d = 0.012 / Math.pow(2, integrations.map.zoom - 15);
+const src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - d * 1.6},${lat - d},${lng + d * 1.6},${lat + d}&layer=mapnik&marker=${lat},${lng}`;
+---
+<div class="map" data-map data-src={src} data-title={t(m.iframeTitle, { name: site.name })}>
+  <div class="map__placeholder">
+    <Photo photo={image} alt="" sizes="(min-width: 900px) 50vw, 100vw" widths={[480, 800, 1200]} class="map__bg" />
+    <div class="map__overlay">
+      <button type="button" class="btn btn--primary" data-map-load>
+        <Icon name="pin" /> {m.button}
+      </button>
+      <p>{m.notice}</p>
+    </div>
+  </div>
+</div>
+<p class="map__external"><a class="link" href={directionsUrl()} target="_blank" rel="noopener">{m.openExternal}<span class="visually-hidden"> {content.ui.opensNewTab}</span></a></p>
+
+<style>
+  .map { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-media); overflow: hidden; background: var(--color-bg-alt); }
+  .map__placeholder, .map :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .map__placeholder :global(.map__bg) { filter: saturate(0.7) blur(2px); transform: scale(1.04); }
+  .map__overlay {
+    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.9rem;
+    padding: 1.5rem; text-align: center;
+    background: color-mix(in srgb, var(--color-dark) 58%, transparent); color: var(--color-on-dark);
+  }
+  .map__overlay p { max-width: 36ch; font-size: 0.88rem; }
+  .map__external { margin-top: 0.75rem; font-size: 0.92rem; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-map]').forEach((map) => {
+    map.querySelector('[data-map-load]')?.addEventListener('click', () => {
+      const iframe = document.createElement('iframe');
+      iframe.src = map.dataset.src!;
+      iframe.title = map.dataset.title!;
+      iframe.loading = 'lazy';
+      iframe.referrerPolicy = 'no-referrer';
+      map.querySelector('.map__placeholder')?.remove();
+      map.append(iframe);
+      iframe.focus();
+    });
+  });
+</script>

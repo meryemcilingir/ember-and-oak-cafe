@@ -1,0 +1,125 @@
+---
+/**
+ * "Order" or "Reserve" button, built from ordering.ts / reservations.ts.
+ * - Order with one provider  -> direct link
+ * - Order with several       -> small menu to choose a provider
+ * Renders nothing if the feature is off or has no links.
+ */
+import Icon from './Icon.astro';
+import { content } from '../config/content';
+import { orderLinks, reserveHref } from '../lib/site';
+import { isExternal } from '../lib/format';
+
+interface Props {
+  kind: 'order' | 'reserve';
+  variant?: 'primary' | 'ghost' | 'light' | 'outline' | 'cream';
+  size?: 'sm' | 'md';
+  short?: boolean;
+  align?: 'start' | 'end';
+  class?: string;
+}
+const { kind, variant = 'primary', size = 'md', short = false, align = 'end', class: cls } = Astro.props;
+const ui = content.ui;
+const classes = ['btn', `btn--${variant}`, size === 'sm' && 'btn--sm', cls];
+const id = `dd-${Math.random().toString(36).slice(2, 8)}`;
+const ext = { target: '_blank', rel: 'noopener' };
+---
+{kind === 'reserve' && reserveHref && (
+  <a href={reserveHref} class:list={classes} {...(isExternal(reserveHref) ? ext : {})}>
+    <Icon name="calendar" />
+    {short ? ui.reserveShort : ui.reserve}
+    {isExternal(reserveHref) && <span class="visually-hidden">{ui.opensNewTab}</span>}
+  </a>
+)}
+
+{kind === 'order' && orderLinks.length === 1 && (
+  <a href={orderLinks[0].href} class:list={classes} {...ext}>
+    <Icon name="bag" />
+    {short ? ui.orderShort : ui.order}
+    <span class="visually-hidden">{`– ${orderLinks[0].label} ${ui.opensNewTab}`}</span>
+  </a>
+)}
+
+{kind === 'order' && orderLinks.length > 1 && (
+  <div class="dropdown" data-dropdown data-align={align}>
+    <button type="button" class:list={classes} aria-expanded="false" aria-controls={id}>
+      <Icon name="bag" />
+      {short ? ui.orderShort : ui.order}
+      <Icon name="chevron" class="dropdown__chevron" size={16} />
+    </button>
+    <div class="dropdown__panel" id={id} hidden>
+      <p class="dropdown__title">{ui.orderWith}</p>
+      <ul role="list">
+        {orderLinks.map((l) => (
+          <li>
+            <a href={l.href} {...ext}>
+              {l.label}
+              <Icon name="external" size={16} />
+              <span class="visually-hidden">{ui.opensNewTab}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+)}
+
+<style>
+  .dropdown { position: relative; display: inline-block; }
+  .dropdown__chevron { transition: transform var(--dur-fast) var(--ease-out); }
+  [aria-expanded='true'] .dropdown__chevron { transform: rotate(180deg); }
+  .dropdown__panel {
+    position: absolute; top: calc(100% + 0.5rem); z-index: 60;
+    min-width: 230px; padding: 0.5rem;
+    background: var(--color-surface); color: var(--color-text);
+    border: var(--card-border); border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lift);
+    transform-origin: top right;
+    animation: dd-in var(--dur-fast) var(--ease-out);
+  }
+  [data-align='end'] > .dropdown__panel { right: 0; }
+  [data-align='start'] > .dropdown__panel { left: 0; transform-origin: top left; }
+  .dropdown__panel[hidden] { display: none; }
+  .dropdown__title {
+    padding: 0.4rem 0.75rem 0.3rem; font-size: 0.75rem; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-muted);
+  }
+  .dropdown__panel a {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.65rem 0.75rem; border-radius: var(--radius-sm);
+    text-decoration: none; font-weight: 500;
+  }
+  .dropdown__panel a:hover { background: var(--color-bg-alt); }
+  .dropdown__panel a :global(svg) { color: var(--color-muted); }
+  @keyframes dd-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+  @media (prefers-reduced-motion: reduce) { .dropdown__panel { animation: none; } }
+</style>
+
+<script>
+  // Accessible disclosure: toggles on click, closes on Esc / outside click / focus leaving.
+  const close = (dd: Element, focus = false) => {
+    const btn = dd.querySelector('button')!;
+    btn.setAttribute('aria-expanded', 'false');
+    (dd.querySelector('.dropdown__panel') as HTMLElement).hidden = true;
+    if (focus) btn.focus();
+  };
+  document.querySelectorAll('[data-dropdown]').forEach((dd) => {
+    const btn = dd.querySelector('button')!;
+    const panel = dd.querySelector('.dropdown__panel') as HTMLElement;
+    btn.addEventListener('click', () => {
+      const open = btn.getAttribute('aria-expanded') === 'true';
+      document.querySelectorAll('[data-dropdown]').forEach((o) => o !== dd && close(o));
+      btn.setAttribute('aria-expanded', String(!open));
+      panel.hidden = open;
+    });
+    dd.addEventListener('keydown', (e) => {
+      if ((e as KeyboardEvent).key === 'Escape' && !panel.hidden) { e.preventDefault(); e.stopPropagation(); close(dd, true); }
+    });
+    dd.addEventListener('focusout', (e) => {
+      if (!dd.contains((e as FocusEvent).relatedTarget as Node)) close(dd);
+    });
+  });
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll('[data-dropdown]').forEach((dd) => !dd.contains(e.target as Node) && close(dd));
+  });
+</script>

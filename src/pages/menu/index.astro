@@ -1,0 +1,143 @@
+---
+/**
+ * /menu — the whole menu on one page, laid out like the home page:
+ * big hero, icon strip of sections, this season's favorites, then every section with big photo cards.
+ * Tapping a dish opens a detail view with a large photo and the order button.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SplitHero from '../../components/SplitHero.astro';
+import IconStrip from '../../components/IconStrip.astro';
+import Favorites from '../../components/Favorites.astro';
+import MenuSection from '../../components/MenuSection.astro';
+import MenuFilter from '../../components/MenuFilter.astro';
+import MenuFooter from '../../components/MenuFooter.astro';
+import TodaySpecials from '../../components/TodaySpecials.astro';
+import DishDialog from '../../components/DishDialog.astro';
+import OrderFab from '../../components/OrderFab.astro';
+import CtaButton from '../../components/CtaButton.astro';
+import Icon from '../../components/Icon.astro';
+import { menu } from '../../config/menu';
+import { content } from '../../config/content';
+import { hasOrdering, hasReservations } from '../../lib/site';
+import { menuSchema, jsonLd } from '../../lib/schema';
+import { t } from '../../lib/format';
+
+const m = content.menuPage;
+const strip = menu.map((c) => ({
+  icon: m.categoryIcons[c.id] ?? 'utensils',
+  label: c.name,
+  text: t(m.itemCount, { count: c.items.length }),
+  href: `#menu-${c.id}`,
+}));
+---
+<BaseLayout title={m.seo.title} description={m.seo.description}>
+  <script slot="head" type="application/ld+json" set:html={jsonLd(menuSchema())} />
+
+  <SplitHero eyebrow={m.hero.eyebrow} title={m.hero.title} text={m.hero.text} image={m.hero.image} size="h1" position="50% 60%">
+    <div class="menu-hero__actions" data-intro style="--reveal-i:3">
+      {hasOrdering ? <CtaButton kind="order" align="start" /> : hasReservations && <CtaButton kind="reserve" align="start" />}
+      <a href="#menu-sections" class="btn btn--outline">{m.hero.browse} <Icon name="chevron" class="btn__arrow" /></a>
+    </div>
+  </SplitHero>
+
+  <IconStrip items={strip} label={m.categoriesNav} />
+
+  <Favorites mode="dialog" />
+
+  <div class="container menu-specials">
+    <TodaySpecials />
+  </div>
+
+  <div class="menu-bar" id="menu-sections" data-menu-bar>
+    <div class="container menu-bar__inner">
+      <nav class="tabs" aria-label={m.categoriesNav}>
+        <ul role="list">
+          {menu.map((cat) => <li data-group-link={`menu-${cat.id}`}><a href={`#menu-${cat.id}`} data-tab={`menu-${cat.id}`}>{cat.name}</a></li>)}
+        </ul>
+      </nav>
+      <MenuFilter />
+    </div>
+  </div>
+
+  <div class="container menu-list">
+    {menu.map((cat, i) => <MenuSection category={cat} index={i} />)}
+  </div>
+
+  <MenuFooter />
+  <DishDialog />
+  <OrderFab />
+</BaseLayout>
+
+<style>
+  .menu-hero__actions { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.5rem; }
+
+  .menu-specials { padding-bottom: clamp(2rem, 4vw, 3rem); }
+  .menu-specials:empty, .menu-specials:has(> [hidden]) { display: none; }
+
+  /* Sticky tabs + filters */
+  .menu-bar {
+    position: sticky; top: var(--header-height); z-index: 6; scroll-margin-top: var(--header-height);
+    background: color-mix(in srgb, var(--color-bg) 94%, transparent);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-block: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  }
+  .menu-bar__inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; padding-block: 0.75rem; }
+  .tabs ul { display: flex; gap: 0.35rem; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .tabs ul::-webkit-scrollbar { display: none; }
+  .tabs li { flex: none; }
+  .tabs li[hidden] { display: none; }
+  .tabs a {
+    display: inline-flex; align-items: center; min-height: 42px; padding: 0 1.15rem; border-radius: var(--radius-btn);
+    font-family: var(--font-heading); font-size: 1.08rem; text-decoration: none; color: var(--color-muted);
+    transition: background-color var(--dur-fast), color var(--dur-fast);
+  }
+  .tabs a:hover { color: var(--color-text); background: var(--color-surface); }
+  .tabs a[aria-current='true'] { background: var(--color-accent); color: var(--color-on-accent); }
+  .menu-bar :global(.mfilter__chips) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .menu-bar :global(.mfilter__chips::-webkit-scrollbar) { display: none; }
+  .menu-bar :global(.mfilter__chip) { flex: none; }
+  @media (min-width: 1000px) {
+    .menu-bar__inner { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.5rem; }
+  }
+  @media (max-width: 760px) {
+    .menu-bar :global(.mfilter__chips) { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+    .menu-bar :global(.mfilter__search) { min-height: 42px; }
+  }
+
+  .menu-list { padding-block: clamp(3rem, 6vw, 5rem) 0; }
+</style>
+
+<script>
+  // Highlight the tab of the section in view; keep it visible in the sideways-scrolling tab strip.
+  const tabs = [...document.querySelectorAll<HTMLAnchorElement>('[data-tab]')];
+  const sections = tabs.map((t) => document.getElementById(t.dataset.tab!)).filter(Boolean) as HTMLElement[];
+  let current = '';
+  const setActive = (id: string) => {
+    if (id === current) return;
+    current = id;
+    tabs.forEach((t) => {
+      const on = t.dataset.tab === id;
+      t.setAttribute('aria-current', String(on));
+      if (on) {
+        // Scroll only the tab strip sideways — never the page.
+        const strip = t.closest('ul')!;
+        const left = t.parentElement!.offsetLeft - strip.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2;
+        strip.scrollTo({ left });
+      }
+    });
+  };
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const line = innerHeight * 0.35;
+      let active = '';
+      for (const s of sections) if (!s.hidden && s.getBoundingClientRect().top < line) active = s.id;
+      setActive(active || sections.find((s) => !s.hidden)?.id || '');
+    });
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+</script>

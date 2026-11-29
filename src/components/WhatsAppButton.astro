@@ -1,0 +1,23 @@
+---
+import Icon from './Icon.astro';
+import { site } from '../config/site';
+import { content } from '../config/content';
+import { features } from '../config/features';
+const show = features.whatsapp && site.contact.whatsapp;
+const href = `https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(content.whatsapp.message)}`;
+---
+{show && (
+  <a class="wa" href={href} target="_blank" rel="noopener">
+    <Icon name="whatsapp" size={26} />
+    <span class="visually-hidden">{content.whatsapp.label} {content.ui.opensNewTab}</span>
+  </a>
+)}
+<style>
+  .wa {
+    position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 40;
+    display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+    background: #1f7a47; color: #fff; box-shadow: var(--shadow-lift);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .wa:hover { transform: translateY(-2px) scale(1.04); }
+</style>

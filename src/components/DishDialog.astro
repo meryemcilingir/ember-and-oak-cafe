@@ -1,0 +1,150 @@
+---
+/**
+ * Detail view for a menu item, like in food-delivery apps: large photo, full description,
+ * prices, dietary info and the order button. Filled from the tapped <MenuItemCard> (one dialog per page).
+ * Native <dialog>: focus trap, Esc to close and inert background come for free.
+ */
+import Icon from './Icon.astro';
+import CtaButton from './CtaButton.astro';
+import { content } from '../config/content';
+import { hasOrdering, hasReservations } from '../lib/site';
+
+const m = content.menuPage;
+const labels = content.menuLabels;
+---
+<dialog class="dm" aria-labelledby="dm-name" data-dish-modal data-tag-labels={JSON.stringify(labels.tags)} data-new-label={labels.new}>
+  <div class="dm__media" data-dm-media></div>
+  <div class="dm__body">
+    <p class="eyebrow" data-dm-cat></p>
+    <h2 class="dm__name" id="dm-name" data-dm-name></h2>
+    <p class="dm__desc" data-dm-desc></p>
+    <ul class="dm__prices" role="list" data-dm-prices></ul>
+    <ul class="dm__tags" role="list" data-dm-tags></ul>
+    <p class="dm__note">{m.allergyNote}</p>
+    <div class="dm__actions">
+      {hasOrdering ? <CtaButton kind="order" align="start" /> : hasReservations && <CtaButton kind="reserve" align="start" />}
+      <button type="button" class="btn btn--outline" data-dm-close-text>{m.backToMenu}</button>
+    </div>
+  </div>
+  <button type="button" class="dm__close" data-dm-close aria-label={content.ui.close}><Icon name="close" size={22} /></button>
+</dialog>
+
+<style>
+  .dm {
+    width: min(100% - 2rem, 980px); max-width: none; max-height: min(92dvh, 680px);
+    margin: auto; padding: 0; border: 0; border-radius: var(--radius-lg); overflow: hidden;
+    background: var(--color-surface); color: var(--color-text); box-shadow: 0 40px 120px -30px rgb(30 12 8 / 0.6);
+  }
+  .dm[open] { display: grid; grid-template-columns: 1.1fr 1fr; }
+  .dm::backdrop { background: rgb(36 16 12 / 0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .dm__media { position: relative; min-height: 100%; background: var(--color-bg-alt); }
+  .dm__media :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .dm__media:empty { display: none; }
+  .dm:has(.dm__media:empty)[open] { grid-template-columns: 1fr; max-width: 620px; }
+  .dm__body { display: flex; flex-direction: column; gap: 0.9rem; padding: clamp(1.5rem, 3.5vw, 2.75rem); overflow-y: auto; }
+  .dm__name { font-size: clamp(1.9rem, 1.5rem + 1.5vw, 2.8rem); line-height: 1.02; padding-right: 2.5rem; }
+  .dm__desc { color: var(--color-muted); font-size: 1.02rem; }
+  .dm__prices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .dm__prices :global(li) {
+    display: inline-flex; align-items: baseline; gap: 0.45rem; padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-btn); background: var(--color-bg); font-weight: 650; font-variant-numeric: tabular-nums; font-size: 1.1rem;
+  }
+  .dm__prices :global(li span) { font-weight: 500; font-size: 0.85rem; color: var(--color-muted); }
+  .dm__tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .dm__tags:empty { display: none; }
+  .dm__tags :global(li) { padding: 0.25rem 0.7rem; border: 1px solid var(--color-border); border-radius: var(--radius-btn); font-size: 0.8rem; font-weight: 600; color: var(--color-muted); }
+  .dm__tags :global(li[data-warn]) { border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border)); color: var(--color-accent-text); }
+  .dm__note { font-size: 0.82rem; color: var(--color-muted); margin-top: auto; padding-top: 0.5rem; }
+  .dm__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .dm__actions :global(.dropdown__panel) { top: auto; bottom: calc(100% + 0.5rem); }
+  .dm__close {
+    position: absolute; top: 1rem; right: 1rem; z-index: 2; display: grid; place-items: center;
+    width: 44px; height: 44px; border: 0; border-radius: 50%;
+    background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text);
+    box-shadow: 0 6px 20px -8px rgb(0 0 0 / 0.4);
+  }
+  .dm__close:hover { background: var(--color-bg); }
+
+  /* Phones: bottom sheet with the photo on top. */
+  @media (max-width: 760px) {
+    .dm { width: 100%; max-height: 94dvh; margin: auto 0 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+    .dm[open] { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .dm__media { min-height: 0; aspect-ratio: 4 / 3; max-height: 42dvh; width: 100%; }
+    .dm__body { padding: 1.4rem var(--gutter) calc(1.5rem + env(safe-area-inset-bottom)); }
+    .dm__actions > :global(*) { flex: 1 1 auto; }
+    .dm__actions :global(.btn) { width: 100%; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dm[open] { animation: dm-in var(--dur-med) var(--ease-out); }
+    .dm[open]::backdrop { animation: dm-fade var(--dur-med) var(--ease-out); }
+    @media (max-width: 760px) { .dm[open] { animation-name: dm-up; } }
+  }
+  @keyframes dm-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+  @keyframes dm-up { from { transform: translateY(40%); opacity: 0.4; } }
+  @keyframes dm-fade { from { opacity: 0; } }
+</style>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-dish-modal]');
+  if (dialog) {
+    const $ = <T extends HTMLElement>(sel: string) => dialog.querySelector<T>(sel)!;
+    const media = $('[data-dm-media]');
+    const tagLabels: Record<string, string> = JSON.parse(dialog.dataset.tagLabels ?? '{}');
+    let opener: HTMLElement | null = null;
+
+    const open = (item: HTMLElement, trigger: HTMLElement) => {
+      opener = trigger;
+      const d = item.dataset;
+      $('[data-dm-cat]').textContent = d.cat ?? '';
+      $('[data-dm-cat]').hidden = !d.cat;
+      $('[data-dm-name]').textContent = d.name ?? '';
+      $('[data-dm-desc]').textContent = d.desc ?? '';
+
+      const prices: { label?: string; text: string }[] = JSON.parse(d.prices ?? '[]');
+      $('[data-dm-prices]').replaceChildren(...prices.map((p) => {
+        const li = document.createElement('li');
+        if (p.label) { const s = document.createElement('span'); s.textContent = p.label; li.append(s, ' '); }
+        li.append(p.text);
+        return li;
+      }));
+
+      const tags = (d.tags ?? '').split(' ').filter(Boolean);
+      $('[data-dm-tags]').replaceChildren(...tags.map((tag) => {
+        const li = document.createElement('li');
+        li.textContent = tagLabels[tag] ?? tag;
+        if (tag === 'contains-nuts') li.dataset.warn = '';
+        return li;
+      }));
+
+      // Re-use the card's responsive image; the browser picks a larger file for the bigger slot.
+      const img = item.querySelector('img');
+      if (img) {
+        const big = img.cloneNode() as HTMLImageElement;
+        big.sizes = '(min-width: 761px) 540px, 100vw';
+        big.loading = 'eager';
+        big.alt = '';
+        big.removeAttribute('style');
+        media.replaceChildren(big);
+      } else {
+        media.replaceChildren();
+      }
+
+      dialog.showModal();
+      document.documentElement.style.overflow = 'hidden';
+      dialog.querySelector<HTMLElement>('.dm__body')?.scrollTo(0, 0);
+    };
+
+    document.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-dish-open]');
+      const item = btn?.closest<HTMLElement>('[data-menu-item]');
+      if (btn && item) open(item, btn);
+    });
+    dialog.querySelectorAll('[data-dm-close], [data-dm-close-text]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+    // Click on the dimmed backdrop closes it.
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', () => {
+      document.documentElement.style.overflow = '';
+      opener?.focus({ preventScroll: true });
+    });
+  }
+</script>

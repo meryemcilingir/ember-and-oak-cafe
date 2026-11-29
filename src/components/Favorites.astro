@@ -1,0 +1,135 @@
+---
+/**
+ * "This season's favorites": heading on the left, a sideways carousel of dish cards on the right.
+ *   mode 'link'   : cards link to their menu section (home page)
+ *   mode 'dialog' : cards open <DishDialog> (menu pages — include the dialog on the page)
+ * Items: featured dishes first, then new dishes that have a photo.
+ */
+import Photo from './Photo.astro';
+import Icon from './Icon.astro';
+import SectionHeading from './SectionHeading.astro';
+import { menu } from '../config/menu';
+import { content } from '../config/content';
+import { featuredItems, priceLines, categoryUrl } from '../lib/menu';
+import { t } from '../lib/format';
+
+interface Props { mode?: 'link' | 'dialog'; limit?: number; class?: string }
+const { mode = 'link', limit = 8, class: cls } = Astro.props;
+const f = content.home.featured;
+
+const seen = new Set<string>();
+const favorites = [
+  ...featuredItems(limit),
+  ...menu.flatMap((category) => category.items.filter((i) => i.new && i.image).map((item) => ({ item, category }))),
+]
+  .filter(({ item }) => item.image)
+  .filter(({ item }) => (seen.has(item.name) ? false : (seen.add(item.name), true)))
+  .slice(0, limit);
+---
+{favorites.length > 0 && (
+  <section class:list={['section', 'favorites', cls]} aria-labelledby="featured-title" data-filter-ignore>
+    <div class="container favorites__grid">
+      <div class="favorites__intro">
+        <SectionHeading eyebrow={f.eyebrow} title={f.title} text={f.text} id="featured-title" />
+        {mode === 'link' && <a href={f.link.href} class="text-link" data-reveal>{f.link.label} <Icon name="arrow" class="btn__arrow" /></a>}
+        <div class="favorites__nav" data-reveal>
+          <button type="button" class="round-btn" data-carousel-prev aria-label={f.prev}><Icon name="arrow-left" /></button>
+          <button type="button" class="round-btn" data-carousel-next aria-label={f.next}><Icon name="arrow" /></button>
+        </div>
+      </div>
+      <ul class="carousel" role="list" data-carousel tabindex="0" aria-label={f.title.replace(/\*/g, '')}>
+        {favorites.map(({ item, category }, i) => {
+          const price = priceLines(item)[0].text;
+          const body = (
+            <>
+              <div class="fav__media media media--zoom">
+                <Photo photo={item.image!} sizes="(min-width: 900px) 260px, 70vw" widths={[320, 520, 720, 1000]} />
+                {item.new && <span class="badge fav__badge">{content.menuLabels.new}</span>}
+              </div>
+              <div class="fav__body">
+                <h3 class="fav__name">{item.name}</h3>
+                <p class="fav__meta"><span>{category.name}</span><span class="fav__price">{price}</span></p>
+              </div>
+            </>
+          );
+          return mode === 'link' ? (
+            <li class="fav" data-reveal style={`--reveal-i:${Math.min(i, 3)}`}>
+              <a href={categoryUrl(category)} class="fav__card">{body}</a>
+            </li>
+          ) : (
+            <li
+              class="fav" data-reveal style={`--reveal-i:${Math.min(i, 3)}`}
+              data-menu-item data-name={item.name} data-desc={item.description} data-cat={category.name}
+              data-tags={(item.tags ?? []).join(' ')} data-prices={JSON.stringify(priceLines(item))}
+            >
+              <div class="fav__card">
+                {body}
+                <button type="button" class="fav__open" data-dish-open><span class="visually-hidden">{t(content.menuPage.viewDish, { name: item.name })}</span></button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+)}
+
+<style>
+  .favorites { padding-top: clamp(4rem, 7vw, 6rem); }
+  .favorites__grid { display: grid; grid-template-columns: minmax(240px, 0.8fr) 2.4fr; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; }
+  .favorites__intro :global(.section-heading) { margin-bottom: 1.5rem; }
+  .favorites__intro :global(.lead) { font-size: 1rem; }
+  .favorites__nav { display: flex; gap: 0.6rem; margin-top: 2rem; }
+  .carousel {
+    display: grid; grid-auto-flow: column; grid-auto-columns: clamp(210px, 22vw, 270px); gap: 1.25rem;
+    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    padding: 0.5rem 0.25rem 1.75rem; margin: -0.5rem -0.25rem 0; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
+  .carousel::-webkit-scrollbar { display: none; }
+  .carousel:focus-visible { outline-offset: 0; }
+  .fav { scroll-snap-align: start; }
+  .fav__card {
+    position: relative; display: block; height: 100%; padding: 0.55rem; text-decoration: none;
+    background: var(--color-surface); border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card); transition: transform var(--dur-med) var(--ease-out), box-shadow var(--dur-med) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .fav__card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+    .fav__card:hover :global(img) { transform: scale(1.04); }
+  }
+  .fav__media { aspect-ratio: 1 / 0.9; border-radius: calc(var(--radius-md) - 6px); }
+  .fav__badge { position: absolute; top: 0.7rem; left: 0.7rem; }
+  .fav__body { padding: 0.9rem 0.6rem 0.5rem; }
+  .fav__name { font-size: 1.15rem; line-height: 1.2; }
+  .fav__meta { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.35rem; font-size: 0.85rem; color: var(--color-muted); }
+  .fav__price { font-weight: 650; color: var(--color-text); font-variant-numeric: tabular-nums; }
+  .fav__open { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border: 0; padding: 0; background: transparent; cursor: pointer; border-radius: inherit; }
+  :global(html:not(.js)) .fav__open { display: none; }
+  @media (max-width: 899px) {
+    .favorites__grid { grid-template-columns: minmax(0, 1fr); }
+    .favorites__nav { display: none; }
+    .carousel { grid-auto-columns: 68vw; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); -webkit-mask-image: none; mask-image: none; }
+  }
+</style>
+
+<script>
+  // Arrow buttons scroll by roughly one view; disabled at the ends.
+  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((track) => {
+    const root = track.closest('section')!;
+    const prev = root.querySelector<HTMLButtonElement>('[data-carousel-prev]');
+    const next = root.querySelector<HTMLButtonElement>('[data-carousel-next]');
+    const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+    const update = () => {
+      const max = track.scrollWidth - track.clientWidth - 2;
+      if (prev) prev.disabled = track.scrollLeft <= 2;
+      if (next) next.disabled = track.scrollLeft >= max;
+    };
+    const step = () => Math.max(track.clientWidth * 0.8, 240);
+    prev?.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: smooth() }));
+    next?.addEventListener('click', () => track.scrollBy({ left: step(), behavior: smooth() }));
+    track.addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    update();
+  });
+</script>

@@ -1,0 +1,72 @@
+---
+/**
+ * Printable Wi-Fi table card (admin only). Scanning the QR code joins the network directly
+ * (standard "WIFI:" format, supported by the iPhone and Android cameras).
+ */
+import QRCode from 'qrcode';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { loadAll } from '../../lib/store';
+import { site } from '../../config/site';
+
+const { wifi } = (await loadAll()).data;
+// Escape the characters that have a meaning in the WIFI: format.
+const esc = (s: string) => s.replace(/([\\;,:"])/g, '\\$1');
+const payload = `WIFI:T:${wifi.security};S:${esc(wifi.network)};${wifi.security === 'nopass' ? '' : `P:${esc(wifi.password)};`};`;
+const ready = wifi.security === 'nopass' || !!wifi.password;
+const qr = ready ? await QRCode.toString(payload, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#3a1d16', light: '#0000' } }) : '';
+const copies = 4;
+---
+<AdminLayout title="Wi-Fi card" bare>
+  <div class="toolbar">
+    <a href="/admin/wifi">← Back to Wi-Fi settings</a>
+    {ready && <button type="button" class="btn btn--primary btn--sm" onclick="print()">Print</button>}
+  </div>
+  {!ready ? (
+    <p class="empty">First enter and save the network name and password on the <a href="/admin/wifi">Wi-Fi page</a>.</p>
+  ) : (
+    <main class="sheet">
+      {Array.from({ length: copies }, () => (
+        <article class="wcard">
+          <img src={site.logo.src ?? site.favicon} alt="" class="wcard__logo" />
+          <p class="wcard__brand">{site.name}</p>
+          <h1 class="wcard__title">Free <em>Wi-Fi</em></h1>
+          <div class="wcard__qr" set:html={qr} />
+          <p class="wcard__hint">Scan with your camera to connect</p>
+          <dl class="wcard__info">
+            <div><dt>Network</dt><dd>{wifi.network}</dd></div>
+            {wifi.security !== 'nopass' && <div><dt>Password</dt><dd>{wifi.password}</dd></div>}
+          </dl>
+          {wifi.note && <p class="wcard__note">{wifi.note}</p>}
+        </article>
+      ))}
+    </main>
+  )}
+</AdminLayout>
+
+<style>
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.5rem; }
+  .empty { padding: 2rem 1.5rem; }
+  .sheet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; padding: 0 1.5rem 2rem; max-width: 900px; margin: 0 auto; }
+  .wcard {
+    display: grid; justify-items: center; gap: 0.5rem; padding: 1.75rem 1.25rem; text-align: center;
+    background: #fbf6f0; border: 1px dashed #c9b2a2; border-radius: 18px; break-inside: avoid;
+  }
+  .wcard__logo { height: 30px; width: auto; }
+  .wcard__brand { font-family: var(--font-heading); font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .wcard__title { font-size: 2.2rem; line-height: 1; }
+  .wcard__qr { width: 150px; height: 150px; margin: 0.5rem 0 0.2rem; }
+  .wcard__qr :global(svg) { width: 100%; height: 100%; }
+  .wcard__hint { font-size: 0.8rem; color: var(--color-muted); }
+  .wcard__info { display: grid; gap: 0.3rem; margin-top: 0.4rem; }
+  .wcard__info div { display: flex; gap: 0.5rem; justify-content: center; align-items: baseline; }
+  .wcard__info dt { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-muted); }
+  .wcard__info dd { font-weight: 650; font-size: 1.05rem; word-break: break-all; }
+  .wcard__note { font-size: 0.8rem; color: var(--color-muted); max-width: 28ch; }
+  @media print {
+    .toolbar { display: none; }
+    :global(body) { background: #fff !important; }
+    .sheet { padding: 0; gap: 8mm; }
+    .wcard { background: #fff; }
+  }
+  @media (max-width: 600px) { .sheet { grid-template-columns: 1fr; } }
+</style>

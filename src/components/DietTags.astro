@@ -1,0 +1,25 @@
+---
+import { content } from '../config/content';
+import type { DietTag } from '../types/config';
+interface Props { tags?: DietTag[]; full?: boolean }
+const { tags = [], full = false } = Astro.props;
+const l = content.menuLabels;
+---
+{tags.length > 0 && (
+  <ul class="diet" role="list">
+    {tags.map((tag) => (
+      <li class:list={['diet__tag', `diet__tag--${tag}`]} title={l.tags[tag]}>
+        {full ? l.tags[tag] : <><span aria-hidden="true">{l.tagShort[tag]}</span><span class="visually-hidden">{l.tags[tag]}</span></>}
+      </li>
+    ))}
+  </ul>
+)}
+<style>
+  .diet { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .diet__tag {
+    display: inline-grid; place-items: center; min-width: 1.9rem; height: 1.6rem; padding: 0 0.45rem;
+    border: 1px solid var(--color-border); border-radius: var(--radius-btn);
+    font-size: 0.72rem; font-weight: 650; letter-spacing: 0.03em; color: var(--color-muted);
+  }
+  .diet__tag--contains-nuts { border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border)); color: var(--color-accent-text); }
+</style>

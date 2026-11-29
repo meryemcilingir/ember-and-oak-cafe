@@ -1,0 +1,65 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { site } from '../../config/site';
+import { authConfigured, checkPassword, startSession, isSignedIn, lockedFor, recordFailure, recordSuccess } from '../../lib/auth';
+
+// Only send people back to admin pages after login (never to another site).
+const rawNext = Astro.url.searchParams.get('next') ?? '/admin';
+const next = rawNext.startsWith('/admin') && !rawNext.startsWith('//') ? rawNext : '/admin';
+const ip = Astro.clientAddress ?? 'unknown';
+let error = '';
+
+if (await isSignedIn(Astro.cookies)) return Astro.redirect(next);
+const configured = await authConfigured();
+
+if (Astro.request.method === 'POST') {
+  const minutes = lockedFor(ip);
+  if (minutes) {
+    error = `Too many wrong attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`;
+  } else {
+    // A login form is tiny: refuse anything large before reading it.
+    const size = Number(Astro.request.headers.get('content-length') ?? 0);
+    const form = size > 0 && size <= 4096 ? await Astro.request.formData() : null;
+    const password = String(form?.get('password') ?? '');
+    if (await checkPassword(password)) {
+      recordSuccess(ip);
+      await startSession(Astro.cookies, Astro.url.protocol === 'https:');
+      return Astro.redirect(next);
+    }
+    recordFailure(ip);
+    error = 'Wrong password.';
+  }
+}
+---
+<AdminLayout title="Sign in" bare>
+  <main class="login">
+    <form method="post" class="login__card adm-card">
+      <img src={site.logo.src ?? site.favicon} alt="" width="40" height="40" class="login__logo" />
+      <h1 class="login__title">{site.name}<span>Admin panel</span></h1>
+      {!configured ? (
+        <p class="login__error" role="alert">
+          The admin panel isn't set up yet: set <code>ADMIN_PASSWORD</code> and a <code>SESSION_SECRET</code> of at least 32 characters on the server.
+        </p>
+      ) : (
+        <>
+          <label class="field">
+            <span>Password</span>
+            <input class="input" type="password" name="password" autocomplete="current-password" maxlength="200" required autofocus />
+          </label>
+          {error && <p class="login__error" role="alert">{error}</p>}
+          <button type="submit" class="btn btn--primary">Sign in</button>
+        </>
+      )}
+    </form>
+  </main>
+</AdminLayout>
+
+<style>
+  .login { min-height: 100dvh; display: grid; place-items: center; padding: 1.5rem; background: linear-gradient(180deg, var(--color-bg), var(--color-bg-alt)); }
+  .login__card { width: min(100%, 400px); display: grid; gap: 1.1rem; padding: 2rem; }
+  .login__logo { height: 40px; width: auto; }
+  .login__title { font-size: 1.9rem; display: grid; }
+  .login__title span { font-family: var(--font-body); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted); margin-top: 0.35rem; }
+  .login__error { color: var(--color-closed); font-weight: 500; font-size: 0.95rem; }
+  .login code { font-size: 0.85em; background: var(--color-bg-alt); padding: 0.05em 0.35em; border-radius: 4px; }
+</style>

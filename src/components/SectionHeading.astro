@@ -1,0 +1,24 @@
+---
+import { emphasis } from '../lib/format';
+interface Props {
+  eyebrow?: string;
+  title: string;
+  text?: string;
+  align?: 'start' | 'center';
+  level?: 'h1' | 'h2';
+  id?: string;
+}
+const { eyebrow, title, text, align = 'start', level = 'h2', id } = Astro.props;
+const H = level;
+---
+<div class:list={['section-heading', `section-heading--${align}`]} data-reveal>
+  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  <H id={id} set:html={emphasis(title)} />
+  {text && <p class="lead">{text}</p>}
+  <slot />
+</div>
+
+<style>
+  .section-heading { display: grid; gap: 0.9rem; max-width: 46rem; margin-bottom: clamp(2rem, 4vw, 3.25rem); }
+  .section-heading--center { margin-inline: auto; text-align: center; justify-items: center; }
+</style>

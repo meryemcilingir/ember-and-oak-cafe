@@ -1,0 +1,52 @@
+---
+/** Pill navigation between menu sections. Scrolls sideways on small screens. */
+import { menu } from '../config/menu';
+import { content } from '../config/content';
+import { categoryUrl } from '../lib/menu';
+
+interface Props { current?: string }
+const { current } = Astro.props;
+const m = content.menuPage;
+---
+<nav class="menu-nav" aria-label={m.categoriesNav}>
+  <ul role="list">
+    <li><a href="/menu" class="menu-nav__pill" aria-current={!current ? 'page' : undefined}>{m.allMenu}</a></li>
+    {menu.map((c) => (
+      <li><a href={categoryUrl(c)} class="menu-nav__pill" aria-current={current === c.id ? 'page' : undefined}>{c.name}</a></li>
+    ))}
+    <li><a href="/menu/list" class="menu-nav__pill menu-nav__pill--quick" aria-current={current === 'list' ? 'page' : undefined}>{m.quickLink}</a></li>
+  </ul>
+</nav>
+
+<style>
+  .menu-nav {
+    position: sticky; top: var(--header-height); z-index: 5;
+    padding-block: 0.75rem;
+    background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+  }
+  ul {
+    display: flex; gap: 0.5rem;
+    width: min(100% - 2 * var(--gutter), var(--container)); margin-inline: auto;
+    overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+  ul::-webkit-scrollbar { display: none; }
+  li { flex: none; scroll-snap-align: start; }
+  .menu-nav__pill {
+    display: inline-flex; align-items: center; min-height: 42px; padding: 0 1.15rem;
+    border: 1px solid transparent; border-radius: var(--radius-btn);
+    font-family: var(--font-heading); font-size: 1.05rem; color: var(--color-muted); text-decoration: none; white-space: nowrap;
+    transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+  }
+  .menu-nav__pill:hover { color: var(--color-text); background: var(--color-surface); }
+  .menu-nav__pill--quick { border-color: var(--color-border); border-style: dashed; }
+  .menu-nav__pill[aria-current='page'] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+</style>
+
+<script>
+  // On phones the pills scroll sideways — bring the current section into view.
+  document.querySelector<HTMLElement>('.menu-nav [aria-current="page"]')
+    ?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+</script>

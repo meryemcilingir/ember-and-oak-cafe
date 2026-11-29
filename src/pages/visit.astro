@@ -1,0 +1,99 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import OpenStatus from '../components/OpenStatus.astro';
+import HoursTable from '../components/HoursTable.astro';
+import MapEmbed from '../components/MapEmbed.astro';
+import ReservationBlock from '../components/ReservationBlock.astro';
+import { site } from '../config/site';
+import { content } from '../config/content';
+import { features } from '../config/features';
+import { cityLine, directionsUrl, emphasis } from '../lib/format';
+import { SOCIAL_LABELS } from '../lib/site';
+
+const v = content.visit;
+const ui = content.ui;
+---
+<BaseLayout title={v.seo.title} description={v.seo.description}>
+  <PageHero eyebrow={v.hero.eyebrow} title={v.hero.title} text={v.hero.text} image={v.hero.image}>
+    <OpenStatus />
+  </PageHero>
+
+  <section class="section visit-main" aria-label={v.map.title}>
+    <div class="container visit-grid">
+      <div class="visit-map" data-reveal>
+        <MapEmbed image="patio" />
+      </div>
+
+      <div class="visit-info card">
+        <div class="info-block" data-reveal style="--reveal-i:1">
+          <h2 class="info-title">{v.addressTitle}</h2>
+          <address>
+            <p class="info-address">{site.name}<br />{site.address.street}<br />{cityLine()}</p>
+          </address>
+          <a href={directionsUrl()} class="btn btn--primary btn--sm" target="_blank" rel="noopener">
+            <Icon name="pin" /> {ui.getDirections}<span class="visually-hidden"> {ui.opensNewTab}</span>
+          </a>
+        </div>
+
+        <div class="info-block" data-reveal style="--reveal-i:2">
+          <h2 class="info-title">{v.hoursTitle}</h2>
+          <HoursTable />
+        </div>
+
+        <div class="info-block" data-reveal style="--reveal-i:3">
+          <h2 class="info-title">{v.contactTitle}</h2>
+          <ul class="contact" role="list">
+            <li><a href={`tel:${site.contact.phone}`}><Icon name="phone" /><span><span class="visually-hidden">{ui.call}: </span>{site.contact.phoneDisplay}</span></a></li>
+            <li><a href={`mailto:${site.contact.email}`}><Icon name="mail" /><span><span class="visually-hidden">{ui.email}: </span>{site.contact.email}</span></a></li>
+            {site.social.map((s) => (
+              <li><a href={s.url} target="_blank" rel="noopener"><Icon name={s.network} /><span>{s.handle ?? SOCIAL_LABELS[s.network]}<span class="visually-hidden"> – {SOCIAL_LABELS[s.network]} {ui.opensNewTab}</span></span></a></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--alt getting-here" aria-labelledby="getting-here">
+    <div class="container">
+      <h2 id="getting-here" class="h2" data-reveal set:html={emphasis(v.gettingHere.title)} />
+      <ul class="ways" role="list">
+        {v.gettingHere.items.map((w, i) => (
+          <li class="card" data-reveal style={`--reveal-i:${i}`}>
+            <span class="ways__icon"><Icon name={w.icon} size={24} /></span>
+            <h3 class="ways__title">{w.title}</h3>
+            <p class="muted">{w.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  {features.reservations && <ReservationBlock />}
+</BaseLayout>
+
+<style>
+  .visit-main { padding-top: clamp(1.5rem, 3vw, 2.5rem); }
+  .visit-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+  @media (max-width: 900px) { .visit-grid { grid-template-columns: 1fr; } }
+  .visit-map { position: sticky; top: calc(var(--header-height) + 1.5rem); }
+  @media (max-width: 900px) { .visit-map { position: static; } }
+  .visit-info { display: grid; gap: 2rem; padding: clamp(1.5rem, 3vw, 2.5rem); border-radius: var(--radius-lg); border: 0; }
+  .info-block + .info-block { padding-top: 2rem; border-top: 1px solid var(--color-border); }
+  .info-title { font-family: var(--font-body); font-size: var(--eyebrow-size); font-weight: 650; letter-spacing: var(--eyebrow-tracking); text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.9rem; }
+  address { font-style: normal; }
+  .info-address { font-family: var(--font-heading); font-size: 1.6rem; line-height: 1.35; margin-bottom: 1.1rem; }
+  .contact { display: grid; gap: 0.35rem; }
+  .contact a { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 44px; text-decoration: none; }
+  .contact a :global(svg) { color: var(--color-accent-text); }
+  .contact a:hover > span { text-decoration: underline; text-underline-offset: 0.2em; }
+
+  .ways { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(1.5rem, 3vw, 2.5rem); margin-top: clamp(2rem, 4vw, 3rem); }
+  @media (max-width: 1000px) { .ways { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .ways { grid-template-columns: 1fr; } }
+  .ways li { display: grid; gap: 0.6rem; align-content: start; padding: 1.75rem; border-radius: var(--radius-lg); border: 0; }
+  .ways__icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--color-accent-soft); color: var(--color-accent); margin-bottom: 0.4rem; }
+  .ways__title { font-size: 1.35rem; }
+</style>

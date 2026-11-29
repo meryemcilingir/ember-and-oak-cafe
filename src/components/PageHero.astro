@@ -1,0 +1,54 @@
+---
+/**
+ * Hero for inner pages, in the style of the home hero: text on the left, photo fading in on the right.
+ * Title supports *italic accents* (see lib/format.ts → emphasis).
+ * Pass `image` for one photo, or fill the `media` slot for something custom (e.g. a collage).
+ */
+import Photo from './Photo.astro';
+import { emphasis } from '../lib/format';
+interface Props { eyebrow?: string; title: string; text?: string; image?: string; position?: string }
+const { eyebrow, title, text, image, position } = Astro.props;
+const hasMedia = !!image || Astro.slots.has('media');
+---
+<section class:list={['page-hero', hasMedia && 'page-hero--media']}>
+  <div class="container page-hero__grid">
+    <div class="page-hero__text">
+      {eyebrow && <p class="eyebrow eyebrow--rule" data-intro>{eyebrow}</p>}
+      <h1 class="h1" data-intro style="--reveal-i:1" set:html={emphasis(title)} />
+      {text && <p class="lead" data-intro style="--reveal-i:2">{text}</p>}
+      <slot />
+    </div>
+    {hasMedia && (
+      <div class="page-hero__media" data-intro style="--reveal-i:2">
+        {Astro.slots.has('media')
+          ? <slot name="media" />
+          : <div class="page-hero__photo"><Photo photo={image!} sizes="(min-width: 900px) 45vw, 100vw" widths={[480, 800, 1200, 1600]} priority position={position} /></div>}
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .page-hero {
+    position: relative; isolation: isolate; overflow: hidden;
+    padding-block: clamp(3rem, 6vw, 5rem) clamp(2.5rem, 5vw, 4rem);
+    background:
+      radial-gradient(55% 80% at 12% 20%, color-mix(in srgb, var(--color-surface) 90%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-alt) 100%);
+  }
+  .page-hero__grid { display: grid; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+  .page-hero--media .page-hero__grid { grid-template-columns: 1fr 1fr; }
+  .page-hero__text { display: grid; gap: 1.1rem; justify-items: start; max-width: 40rem; }
+  .page-hero:not(.page-hero--media) .page-hero__text { max-width: 52rem; }
+  .page-hero__text h1 { line-height: 1; }
+  .page-hero__text .lead { font-size: clamp(1.02rem, 1rem + 0.3vw, 1.18rem); }
+  .page-hero__photo {
+    aspect-ratio: 5 / 4; border-radius: var(--radius-lg); overflow: hidden;
+    background: var(--color-bg-alt); box-shadow: var(--shadow-lift);
+  }
+  @media (max-width: 860px) {
+    .page-hero--media .page-hero__grid { grid-template-columns: 1fr; }
+    .page-hero__media { order: -1; }
+    .page-hero__photo { aspect-ratio: 16 / 10; }
+    }
+</style>

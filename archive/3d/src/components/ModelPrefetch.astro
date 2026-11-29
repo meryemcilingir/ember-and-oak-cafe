@@ -1,0 +1,46 @@
+---
+/**
+ * Hover-prefetch for 3D models: when a visitor hovers or focuses a link to a menu section that has
+ * a model, the .glb starts downloading into the browser cache, so the 3D viewer on that page appears
+ * almost immediately. Skipped in lite mode (Data Saver / slow connection) and for touch-only intent.
+ */
+import { menu } from '../config/menu';
+import { models } from '../config/models';
+import { categoryUrl } from '../lib/menu';
+
+const map: Record<string, string> = {};
+for (const c of menu) {
+  const file = c.model ? models.find((m) => m.key === c.model)?.file : undefined;
+  if (file) map[categoryUrl(c)] = file;
+}
+---
+{Object.keys(map).length > 0 && <script type="application/json" id="model-prefetch" set:html={JSON.stringify(map)} />}
+
+<script>
+  type Conn = { saveData?: boolean; effectiveType?: string };
+  const data = document.getElementById('model-prefetch');
+  const conn = (navigator as Navigator & { connection?: Conn }).connection;
+  const lite = !!conn?.saveData || /(^|-)2g$|^3g$/.test(conn?.effectiveType ?? '');
+
+  if (data && !lite) {
+    const map: Record<string, string> = JSON.parse(data.textContent!);
+    const done = new Set<string>();
+
+    const prefetch = (e: Event) => {
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || a.origin !== location.origin) return;
+      const file = map[a.pathname.replace(/\/$/, '')];
+      if (!file || done.has(file)) return;
+      done.add(file);
+      const link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.as = 'fetch';
+      link.crossOrigin = 'anonymous';
+      link.href = file;
+      document.head.append(link);
+    };
+
+    document.addEventListener('pointerover', (e) => { if ((e as PointerEvent).pointerType === 'mouse') prefetch(e); }, { passive: true });
+    document.addEventListener('focusin', prefetch);
+  }
+</script>

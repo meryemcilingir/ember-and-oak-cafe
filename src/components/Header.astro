@@ -1,0 +1,173 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import CtaButton from './CtaButton.astro';
+import { content } from '../config/content';
+import { navItems, primaryCta, isActive, hasOrdering, hasReservations } from '../lib/site';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const ui = content.ui;
+// The non-highlighted action also appears (as a ghost button) in the mobile menu.
+const secondary = primaryCta === 'order' ? (hasReservations ? 'reserve' : null) : primaryCta === 'reserve' && hasOrdering ? 'order' : null;
+---
+<header class="site-header" data-header>
+  <div class="container site-header__inner">
+    <Logo />
+
+    <nav class="site-nav" aria-label={ui.mainNav}>
+      <ul role="list">
+        {navItems.map((item) => (
+          <li>
+            <a href={item.href} aria-current={isActive(item.href, path) ? 'page' : undefined}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="site-header__actions">
+      <a href="/menu/list" class="icon-btn" aria-label={ui.searchMenu}><Icon name="search" size={22} /></a>
+      {primaryCta && <CtaButton kind={primaryCta} size="sm" short />}
+      <button type="button" class="menu-toggle" aria-haspopup="dialog" aria-controls="mobile-nav" data-menu-open>
+        <Icon name="menu" size={24} />
+        <span class="visually-hidden">{ui.openMenu}</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<dialog class="mobile-nav" id="mobile-nav" aria-label={ui.mainNav}>
+  <div class="mobile-nav__top">
+    <Logo />
+    <button type="button" class="menu-toggle menu-toggle--close" data-menu-close>
+      <Icon name="close" size={24} />
+      <span class="visually-hidden">{ui.closeMenu}</span>
+    </button>
+  </div>
+  <nav aria-label={ui.mainNav}>
+    <ul role="list">
+      <li><a href="/" aria-current={path === '/' ? 'page' : undefined}>{ui.home}</a></li>
+      {navItems.map((item, i) => (
+        <li style={`--i:${i + 1}`}>
+          <a href={item.href} aria-current={isActive(item.href, path) ? 'page' : undefined}>{item.label}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+  <div class="mobile-nav__actions">
+    {primaryCta && <CtaButton kind={primaryCta} align="start" />}
+    {secondary && <CtaButton kind={secondary} variant="ghost" align="start" />}
+  </div>
+</dialog>
+
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+    backdrop-filter: saturate(1.4) blur(12px);
+    -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid transparent;
+    transition: border-color var(--dur-med), box-shadow var(--dur-med);
+  }
+  .site-header[data-scrolled='true'] {
+    border-bottom-color: color-mix(in srgb, var(--color-border) 80%, transparent);
+  }
+  .site-header__inner {
+    display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+    min-height: var(--header-height);
+  }
+  .site-nav ul { display: flex; gap: clamp(1.25rem, 3vw, 3rem); }
+  .site-nav a {
+    position: relative; display: inline-block; padding: 0.5rem 0;
+    text-decoration: none; font-family: var(--font-heading); font-weight: 400;
+    font-size: 1.08rem; letter-spacing: 0;
+  }
+  .site-nav a::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0.25rem; height: 1.5px;
+    background: var(--color-accent); transform: scaleX(0); transform-origin: right;
+    transition: transform var(--dur-med) var(--ease-out);
+  }
+  .site-nav a:hover::after, .site-nav a[aria-current='page']::after { transform: scaleX(1); transform-origin: left; }
+  .site-nav a[aria-current='page'] { color: var(--color-accent-text); }
+
+  .site-header__actions { display: flex; align-items: center; gap: 0.5rem; }
+  .icon-btn {
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    color: var(--color-text); transition: background-color var(--dur-fast);
+  }
+  .icon-btn:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+  @media (max-width: 479px) { .icon-btn { display: none; } }
+  .menu-toggle {
+    display: none; place-items: center; width: 44px; height: 44px;
+    border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text);
+  }
+  .menu-toggle:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+
+  @media (max-width: 899px) {
+    .site-nav { display: none; }
+    .menu-toggle { display: grid; }
+  }
+  @media (max-width: 479px) {
+    .site-header__actions :global(.btn svg) { display: none; }
+    .site-header__actions :global(.btn) { padding-inline: 1rem; }
+  }
+  @media (max-width: 339px) {
+    /* very small phones: logo + menu only, CTA lives in the menu */
+    .site-header__actions > :not(.menu-toggle) { display: none; }
+  }
+
+  /* Mobile menu (native <dialog>: focus trap, Esc and inert background for free) */
+  .mobile-nav {
+    width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh;
+    margin: 0; padding: 0 var(--gutter) 2rem; border: 0;
+    background: var(--color-bg); background-image: var(--grain); color: var(--color-text);
+    display: none; flex-direction: column;
+  }
+  .mobile-nav[open] { display: flex; }
+  .mobile-nav::backdrop { background: rgb(0 0 0 / 0.3); }
+  .mobile-nav__top { display: flex; align-items: center; justify-content: space-between; min-height: var(--header-height); }
+  .menu-toggle--close { display: grid; }
+  .mobile-nav nav { flex: 1; display: flex; align-items: center; }
+  .mobile-nav nav ul { display: grid; gap: 0.25rem; width: 100%; }
+  .mobile-nav nav a {
+    display: block; padding: 0.4rem 0;
+    font-family: var(--font-heading); font-weight: var(--heading-weight);
+    letter-spacing: var(--heading-tracking); text-transform: var(--heading-transform);
+    font-size: clamp(2rem, 9vw, 2.75rem); line-height: 1.15; text-decoration: none;
+  }
+  .mobile-nav nav a[aria-current='page'] { color: var(--color-accent-text); }
+  .mobile-nav__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .mobile-nav__actions :global(.dropdown__panel) { top: auto; bottom: calc(100% + 0.5rem); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-nav[open] { animation: nav-in var(--dur-med) var(--ease-out); }
+    .mobile-nav[open] nav li { animation: item-in var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms + 60ms); }
+  }
+  @keyframes nav-in { from { opacity: 0; } }
+  @keyframes item-in { from { opacity: 0; transform: translateY(12px); } }
+</style>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]')!;
+  const dialog = document.getElementById('mobile-nav') as HTMLDialogElement;
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-menu-open]')!;
+
+  // Border under the header once the page is scrolled (cheap: runs at most once per frame).
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { header.dataset.scrolled = String(window.scrollY > 8); ticking = false; });
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  openBtn.addEventListener('click', () => {
+    dialog.showModal();
+    document.documentElement.style.overflow = 'hidden';
+  });
+  dialog.querySelector('[data-menu-close]')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => { document.documentElement.style.overflow = ''; openBtn.focus(); });
+  // Close when a link inside is followed (e.g. same-page anchors) or the viewport becomes desktop-sized.
+  dialog.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', () => dialog.close()));
+  matchMedia('(min-width: 900px)').addEventListener('change', (e) => e.matches && dialog.open && dialog.close());
+</script>

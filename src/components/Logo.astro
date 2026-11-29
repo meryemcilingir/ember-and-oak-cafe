@@ -1,0 +1,55 @@
+---
+import { site } from '../config/site';
+interface Props { class?: string; tone?: 'default' | 'light'; layout?: 'stacked' | 'inline' }
+const { class: cls, tone = 'default', layout = 'stacked' } = Astro.props;
+const { logo, name } = site;
+---
+<a href="/" class:list={['logo', `logo--${tone}`, `logo--${layout}`, cls]} aria-label={`${name} – home`}>
+  {logo.src && <img src={logo.src} alt="" width={logo.width} height={logo.height} />}
+  {(logo.showName || !logo.src) && (
+    <span class="logo__text">
+      <span class="logo__name">{name}</span>
+      {logo.subtitle && <span class="logo__sub">{logo.subtitle}</span>}
+    </span>
+  )}
+</a>
+
+<style>
+  .logo {
+    display: inline-flex; align-items: center; gap: 0.65rem;
+    text-decoration: none; color: var(--color-text);
+  }
+  .logo--stacked { flex-direction: column; gap: 0.15rem; text-align: center; }
+  .logo--light { color: var(--color-on-dark); }
+  /* Single-colour mark on dark backgrounds, whatever the logo's own colours are. */
+  .logo--light img { filter: brightness(0) invert(0.93) sepia(0.25); }
+  .logo img { width: auto; height: 2.5rem; }
+  .logo--stacked img { height: 1.75rem; }
+  .logo__text { display: grid; justify-items: inherit; gap: 0.3rem; }
+  .logo--stacked .logo__text { justify-items: center; }
+  .logo__name {
+    font-family: var(--font-heading);
+    font-weight: 420;
+    font-size: 1.45rem;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .logo__sub {
+    font-family: var(--font-body);
+    font-size: 0.6rem;
+    font-weight: 500;
+    letter-spacing: 0.42em;
+    margin-right: -0.42em; /* optical centring: cancel the trailing letter-space */
+    text-transform: uppercase;
+    line-height: 1;
+    opacity: 0.85;
+  }
+  @media (max-width: 479px) {
+    .logo { gap: 0.5rem; }
+    .logo img { height: 2.15rem; }
+    .logo--stacked img { height: 1.45rem; }
+    .logo__name { font-size: 1.2rem; }
+  }
+</style>

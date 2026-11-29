@@ -1,0 +1,109 @@
+---
+/**
+ * /menu/list — the whole menu as a light text list with small photos, filters and search.
+ * Made for phones at the table: point a QR code here (optionally preset, e.g. /menu/list?diet=vegan).
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MenuItemCard from '../../components/MenuItemCard.astro';
+import MenuFilter from '../../components/MenuFilter.astro';
+import MenuFooter from '../../components/MenuFooter.astro';
+import TodaySpecials from '../../components/TodaySpecials.astro';
+import Icon from '../../components/Icon.astro';
+import DishDialog from '../../components/DishDialog.astro';
+import OrderFab from '../../components/OrderFab.astro';
+import { menu } from '../../config/menu';
+import { content } from '../../config/content';
+import { menuSchema, jsonLd } from '../../lib/schema';
+import { emphasis } from '../../lib/format';
+
+const q = content.quickMenu;
+---
+<BaseLayout title={q.seo.title} description={q.seo.description}>
+  <script slot="head" type="application/ld+json" set:html={jsonLd(menuSchema())} />
+
+  <section class="quick-hero">
+    <div class="container quick-hero__inner">
+      <p class="eyebrow eyebrow--rule" data-intro>{content.menuPage.hero.eyebrow}</p>
+      <h1 class="h1" data-intro style="--reveal-i:1" set:html={emphasis(q.title)} />
+      <p class="muted quick-hero__text" data-intro style="--reveal-i:2">{q.text}</p>
+      <a href="/menu" class="quick-hero__full" data-intro style="--reveal-i:2">{q.fullMenu} <Icon name="arrow" size={16} /></a>
+    </div>
+  </section>
+
+  <div class="container quick-specials">
+    <TodaySpecials compact />
+  </div>
+
+  <div class="quick-bar">
+    <div class="container quick-bar__inner">
+      <MenuFilter />
+      <nav class="quick-jump" aria-label={q.jumpTo}>
+        <ul role="list">
+          {menu.map((c) => <li data-group-link={`list-${c.id}`}><a href={`#list-${c.id}`}>{c.name}</a></li>)}
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <div class="container quick-list">
+    {menu.map((c) => (
+      <section class="quick-group" id={`list-${c.id}`} aria-labelledby={`list-${c.id}-title`} data-menu-group>
+        <h2 class="h3 quick-group__title" id={`list-${c.id}-title`}>{c.name}</h2>
+        {c.note && <p class="muted quick-group__note">{c.note}</p>}
+        <ul class="quick-items" role="list">
+          {c.items.map((item) => <MenuItemCard item={item} category={c.name} variant="row" />)}
+        </ul>
+      </section>
+    ))}
+  </div>
+
+  <MenuFooter />
+  <DishDialog />
+  <OrderFab />
+</BaseLayout>
+
+<style>
+  .quick-hero { padding-block: clamp(2.5rem, 5vw, 4rem) 1.5rem; background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-alt) 100%); }
+  .quick-hero__inner { display: grid; gap: 0.6rem; justify-items: start; }
+  .quick-hero__text { max-width: 52ch; }
+  .quick-hero__full { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.92rem; font-weight: 600; color: var(--color-accent-text); text-underline-offset: 0.2em; }
+  .quick-specials:empty, .quick-specials:has(> [hidden]) { display: none; }
+  .quick-specials { margin-bottom: 1.5rem; }
+
+  /* Filters + section jump stay at hand while scrolling the long list. */
+  .quick-bar {
+    position: sticky; top: var(--header-height); z-index: 5;
+    padding-block: 0.85rem;
+    background: color-mix(in srgb, var(--color-bg) 94%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+  }
+  .quick-bar__inner { display: grid; gap: 0.75rem; }
+  .quick-jump ul {
+    display: flex; gap: 1.25rem; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+    font-size: 0.88rem; font-weight: 600;
+  }
+  .quick-jump ul::-webkit-scrollbar { display: none; }
+  .quick-jump li { flex: none; }
+  .quick-jump li[hidden] { display: none; }
+  .quick-jump a { display: inline-block; padding-block: 0.3rem; color: var(--color-muted); text-decoration: none; }
+  .quick-jump a:hover { color: var(--color-text); }
+  /* Long sticky bar on phones: keep it short — search + chips scroll sideways. */
+  @media (max-width: 760px) {
+    /* On phones the bar would cover half the screen — let it scroll away with the page. */
+    .quick-bar { position: static; }
+    .quick-group { scroll-margin-top: calc(var(--header-height) + 1rem); }
+    .quick-bar :global(.mfilter__chips) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+    .quick-bar :global(.mfilter__chips::-webkit-scrollbar) { display: none; }
+    .quick-bar :global(.mfilter__chip) { flex: none; }
+    .quick-bar :global(.mfilter__search) { max-width: none; min-height: 42px; }
+  }
+
+  .quick-list { padding-block: 1rem var(--section-space); }
+  .quick-group { padding-top: 2rem; scroll-margin-top: calc(var(--header-height) + 11rem); }
+  .quick-group[hidden] { display: none; }
+  .quick-group__title { font-size: clamp(1.7rem, 1.3rem + 1.2vw, 2.3rem); padding-bottom: 0.6rem; border-bottom: 1px solid var(--color-accent); }
+  .quick-group__note { margin-top: 0.6rem; font-size: 0.9rem; }
+  .quick-items { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: clamp(2rem, 5vw, 4rem); }
+  @media (max-width: 760px) { .quick-items { grid-template-columns: 1fr; } }
+</style>
